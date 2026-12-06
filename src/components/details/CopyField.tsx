@@ -1,0 +1,263 @@
+import { useEffect, useState } from 'react';
+import { Check, Copy, Eye, EyeOff } from 'lucide-react';
+
+const SECRET_AUTO_HIDE_MS = 15_000;
+const CLIPBOARD_CLEAR_MS = 30_000;
+const OPAQUE_SECRET_MASK = '••••••••••••';
+
+let sensitiveClipboardTimer: number | null = null;
+let hasActiveSensitiveCopy = false;
+
+function cancelClipboardTimer() {
+  if (sensitiveClipboardTimer !== null) {
+    window.clearTimeout(sensitiveClipboardTimer);
+    sensitiveClipboardTimer = null;
+  }
+}
+
+/**
+ * Best-effort clear of the OS clipboard when a sensitive secret was previously
+ * copied by ARMARIUM. Never retains the copied secret string in memory.
+ */
+export async function clearSensitiveClipboard(): Promise<void> {
+  cancelClipboardTimer();
+  if (!hasActiveSensitiveCopy) return;
+  hasActiveSensitiveCopy = false;
+
+  if (navigator.clipboard && window.isSecureContext && document.hasFocus()) {
+    try {
+      await navigator.clipboard.writeText('');
+    } catch {
+      // Browser may refuse clipboard writes if tab lost focus
+    }
+  }
+}
+
+export async function copyToClipboard(
+  text: string,
+  options?: { sensitive?: boolean }
+): Promise<boolean> {
+  const sensitive = Boolean(options?.sensitive);
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      if (sensitive) {
+        hasActiveSensitiveCopy = true;
+        cancelClipboardTimer();
+        sensitiveClipboardTimer = window.setTimeout(() => {
+          void clearSensitiveClipboard();
+        }, CLIPBOARD_CLEAR_MS);
+      }
+      return true;
+    }
+  } catch {
+    if (sensitive) {
+      // Never inject secrets into a DOM <textarea> fallback
+      return false;
+    }
+  }
+
+  // For sensitive values, refuse insecure DOM fallback completely
+  if (sensitive) {
+    return false;
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fully opaque fixed-length mask so neither characters nor exact secret length leak.
+ */
+export function maskSecret(): string {
+  return OPAQUE_SECRET_MASK;
+}
+
+interface CopyButtonProps {
+  value: string;
+  label?: string;
+  sensitive?: boolean;
+}
+
+export function CopyButton({ value, label = 'Copy', sensitive = false }: CopyButtonProps) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'blocked'>('idle');
+
+  const handleCopy = async () => {
+    const ok = await copyToClipboard(value, { sensitive });
+    if (ok) {
+      setStatus('copied');
+      window.setTimeout(() => setStatus('idle'), 1800);
+    } else if (sensitive) {
+      setStatus('blocked');
+      window.setTimeout(() => setStatus('idle'), 2400);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      title={
+        status === 'blocked'
+          ? 'Copying secrets requires a secure HTTPS context'
+          : sensitive
+            ? 'Copy secret (auto-clears in 30s)'
+            : 'Copy'
+      }
+      className={`inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[10.5px] tracking-[0.06em] uppercase transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna ${
+        status === 'copied'
+          ? 'border-sage/40 bg-sage/10 text-sage'
+          : status === 'blocked'
+            ? 'border-sienna/40 bg-sienna-soft/70 text-sienna'
+            : 'border-rule bg-folio text-ink-secondary hover:border-ink hover:text-ink'
+      }`}
+    >
+      {status === 'copied' ? (
+        <>
+          <Check className="h-3 w-3" strokeWidth={2} />
+          Copied
+        </>
+      ) : status === 'blocked' ? (
+        'HTTPS Only'
+      ) : (
+        <>
+          <Copy className="h-3 w-3" strokeWidth={1.6} />
+          {label}
+        </>
+      )}
+    </button>
+  );
+}
+
+interface SecretFieldRowProps {
+  label: string;
+  value: string;
+  sensitive?: boolean;
+  copyable?: boolean;
+  monospace?: boolean;
+}
+
+export function SecretFieldRow({
+  label,
+  value,
+  sensitive = false,
+  copyable = true,
+  monospace = true,
+}: SecretFieldRowProps) {
+  const [revealed, setRevealed] = useState(false);
+
+  // Auto-hide revealed secrets after 15s and immediately when tab loses visibility
+  useEffect(() => {
+    if (!sensitive || !revealed) return;
+
+    const timer = window.setTimeout(() => {
+      setRevealed(false);
+    }, SECRET_AUTO_HIDE_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setRevealed(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [sensitive, revealed]);
+
+  // Reset reveal state if the underlying secret changes
+  useEffect(() => {
+    setRevealed(false);
+  }, [value]);
+
+  const displayValue = sensitive && !revealed ? maskSecret() : value;
+
+  return (
+    <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="min-w-0 flex-1">
+        <div className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+          {label}
+        </div>
+        <div
+          className={`mt-1 break-all text-[13.5px] leading-snug text-ink ${
+            monospace ? 'font-mono' : 'font-sans'
+          } ${sensitive && !revealed ? 'tracking-[0.12em] text-ink-secondary select-none' : ''}`}
+        >
+          {displayValue}
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        {sensitive && (
+          <button
+            type="button"
+            onClick={() => setRevealed((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 border border-rule bg-folio px-2 py-1 font-mono text-[10.5px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna"
+          >
+            {revealed ? (
+              <>
+                <EyeOff className="h-3 w-3" strokeWidth={1.6} />
+                Hide
+              </>
+            ) : (
+              <>
+                <Eye className="h-3 w-3" strokeWidth={1.6} />
+                Reveal
+              </>
+            )}
+          </button>
+        )}
+        {copyable && <CopyButton value={value} sensitive={sensitive} />}
+      </div>
+    </div>
+  );
+}
+
+interface SpecCellProps {
+  label: string;
+  value: string;
+  monospace?: boolean;
+  accent?: 'default' | 'sage' | 'sienna';
+}
+
+export function SpecCell({
+  label,
+  value,
+  monospace = false,
+  accent = 'default',
+}: SpecCellProps) {
+  const accentClass =
+    accent === 'sage'
+      ? 'text-sage font-medium'
+      : accent === 'sienna'
+        ? 'text-sienna font-medium'
+        : 'text-ink';
+
+  return (
+    <div className="px-4 py-3">
+      <div className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">{label}</div>
+      <div
+        className={`mt-1 break-words text-[13px] leading-snug ${
+          monospace ? 'font-mono' : 'font-sans'
+        } ${accentClass}`}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-cabinet: #ECE8DF;
+  --color-well: #E4DFD4;
+  --color-drawer: #F4F1EA;
+  --color-drawer-hover: #F8F6F0;
+  --color-folio: #FBF9F5;
+  --color-ink: #171614;
+  --color-ink-secondary: #565249;
+  --color-ink-muted: #857F73;
+  --color-rule: #D6CFC2;
+  --color-rule-strong: #BDB5A5;
+  --color-sienna: #8F3F27;
+  --color-sienna-soft: #F3E7E2;
+  --color-sage: #3B6046;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cabinet);
+    color: var(--color-ink);
+    font-feature-settings: "cv02", "cv03", "cv04";
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural matte finish for closed cabinet drawer fronts */
+.drawer-fascia {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.drawer-fascia-active {
+  box-shadow: inset 3px 0 0 var(--color-sienna);
+}
+
+/* Subtle archival scrollbars tailored for Windows & desktop browsers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CFC8BA;
+  border-radius: 1px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B4AB9A;
+}
+
+@keyframes folioEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-folio {
+  animation: folioEnter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes sheetSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-sheet {
+  animation: sheetSlideIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
