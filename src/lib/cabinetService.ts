@@ -702,9 +702,10 @@ export async function createItemRecord(
   drawerId: DrawerId,
   folderId: string | null,
   title = '',
-  blocks: ItemBlock[] = []
+  blocks: ItemBlock[] = [],
+  preferredId?: string
 ): Promise<{ item: CabinetItem; blocks: ItemBlock[] }> {
-  const newItemId = crypto.randomUUID();
+  const newItemId = preferredId ?? crypto.randomUUID();
   const { blocksEnc, blocksIv } = await encryptItemBlocks(userId, newItemId, blocks);
 
   const { data, error } = await supabase

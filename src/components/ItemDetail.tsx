@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   ArrowLeft,
+  Check,
   ChevronRight,
   Download,
   ExternalLink,
@@ -304,7 +305,7 @@ export function ItemDetail({
     setComposerRevealSecret(true);
   };
 
-  const handleAddBlock = (e: FormEvent) => {
+  const handleAddBlock = async (e: FormEvent) => {
     e.preventDefault();
     if (!composerKind) return;
     const cleanValue = draftValue.trim();
@@ -321,17 +322,18 @@ export function ItemDetail({
       secret: composerKind === 'field' ? composerSecret : undefined,
     };
 
-    onUpdateItem({
-      ...item,
-      blocks: [...item.blocks, nextBlock],
+    const current = latestItemRef.current;
+    const updatedItem: CabinetItem = {
+      ...current,
+      title: isDraft && !current.title.trim() ? 'Untitled' : current.title,
+      blocks: [...current.blocks, nextBlock],
       updatedAt: today(),
-    });
+    };
+    const saved = await onUpdateItem(updatedItem);
+    if (!saved) return;
 
-    setComposerKind(null);
-    setComposerSecret(false);
-    setComposerRevealSecret(false);
-    setDraftLabel('');
-    setDraftValue('');
+    latestItemRef.current = updatedItem;
+    closeComposer();
   };
 
   const handleAttachFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -388,6 +390,7 @@ export function ItemDetail({
         const current = latestItemRef.current;
         const updatedItem: CabinetItem = {
           ...current,
+          title: isDraft && !current.title.trim() ? 'Untitled' : current.title,
           blocks: [...current.blocks, nextBlock],
           updatedAt: today(),
         };
@@ -858,7 +861,17 @@ export function ItemDetail({
               </div>
             </div>
 
-            {!isDraft && (
+            {isDraft ? (
+              <button
+                type="button"
+                disabled={isSavingDraft || isUploading}
+                onClick={triggerSaveDraft}
+                className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[2px] bg-ink px-3 font-mono text-[10.5px] font-medium tracking-[0.08em] text-folio uppercase transition-colors hover:bg-[#2E2B26] disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <span>{isSavingDraft ? 'Saving...' : 'Save'}</span>
+              </button>
+            ) : (
               <span className="hidden shrink-0 font-mono text-[10.5px] text-ink-muted tabular-nums sm:inline">
                 {item.updatedAt}
               </span>

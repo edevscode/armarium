@@ -253,6 +253,8 @@ export default function App() {
   const [drawers, setDrawers] = useState<DrawerDefinition[]>([]);
   const [folders, setFolders] = useState<CabinetFolder[]>([]);
   const [items, setItems] = useState<CabinetItem[]>([]);
+  const itemsRef = useRef<CabinetItem[]>([]);
+  itemsRef.current = items;
   const [cabinetLoading, setCabinetLoading] = useState(false);
   const [schemaMissing, setSchemaMissing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -271,7 +273,10 @@ export default function App() {
   const itemLoadSeqRef = useRef(0);
 
   const [draftItem, setDraftItem] = useState<CabinetItem | null>(null);
+  const draftItemRef = useRef<CabinetItem | null>(null);
+  draftItemRef.current = draftItem;
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const isPersistingDraftRef = useRef(false);
   const [lastVisitedDrawerId, setLastVisitedDrawerId] = useState<DrawerId | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -951,9 +956,11 @@ export default function App() {
   };
 
   const persistDraftRecord = async (
-    draft: CabinetItem
+    draft: CabinetItem,
+    options?: { activateInPlace?: boolean }
   ): Promise<{ item: CabinetItem; blocks: ItemBlock[] } | null> => {
-    if (!user) return null;
+    if (!user || isPersistingDraftRef.current) return null;
+    isPersistingDraftRef.current = true;
     setSyncError(null);
     setIsSavingDraft(true);
     try {
@@ -962,16 +969,31 @@ export default function App() {
         draft.drawerId,
         draft.folderId,
         draft.title.trim() || 'Untitled',
-        draft.blocks
+        draft.blocks,
+        draft.id
       );
       setItems((prev) => [created.item, ...prev]);
       setMigrationCounts((prev) => ({ ...prev, v2Count: prev.v2Count + 1 }));
+      draftItemRef.current = null;
       setDraftItem(null);
+      if (options?.activateInPlace) {
+        setActiveBlocksState({ itemId: created.item.id, blocks: created.blocks });
+        setOpenItemId(created.item.id);
+        const nextHash = buildDrawerHash(
+          created.item.drawerId,
+          created.item.folderId,
+          created.item.id
+        );
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, '', nextHash);
+        }
+      }
       return created;
     } catch (err) {
       setSyncError(formatErrorMessage(err));
       return null;
     } finally {
+      isPersistingDraftRef.current = false;
       setIsSavingDraft(false);
     }
   };
@@ -1290,13 +1312,9 @@ export default function App() {
   };
 
   const handleSaveDraft = async () => {
-    if (!draftItem || !draftItem.title.trim()) return;
-    const saved = await persistDraftRecord(draftItem);
-    if (saved) {
-      setActiveBlocksState({ itemId: saved.item.id, blocks: saved.blocks });
-      setOpenItemId(saved.item.id);
-      pushHash(buildDrawerHash(saved.item.drawerId, saved.item.folderId, saved.item.id));
-    }
+    const activeDraft = draftItemRef.current;
+    if (!activeDraft || !activeDraft.title.trim()) return;
+    await persistDraftRecord(activeDraft, { activateInPlace: true });
   };
 
   const handleRenameItem = async (itemId: string, nextTitle: string) => {
@@ -1342,7 +1360,7 @@ export default function App() {
 
   const handleUpdateItem = async (updatedItem: CabinetItem): Promise<boolean> => {
     if (!user) return false;
-    const prevItems = items;
+    const prevItems = itemsRef.current;
     const prevBlocks = openItemBlocksRef.current;
 
     setActiveBlocksState({ itemId: updatedItem.id, blocks: updatedItem.blocks });
@@ -2038,20 +2056,25 @@ export default function App() {
               onBackToCabinet={() => void handleReturnToCabinet()}
               onNavigateFolder={(folderId) => void handleOpenFolder(displayedItemDrawer.id, folderId)}
               onTitleChange={(item, nextTitle) => {
-                if (draftItem) {
-                  setDraftItem({ ...draftItem, title: nextTitle, updatedAt: today() });
+                if (draftItemRef.current) {
+                  const nextDraft = { ...draftItemRef.current, title: nextTitle, updatedAt: today() };
+                  draftItemRef.current = nextDraft;
+                  setDraftItem(nextDraft);
                 } else {
                   handleItemTitleTyping(item, nextTitle);
                 }
               }}
               onUpdateItem={async (updated) => {
-                if (draftItem) {
-                  setDraftItem({
+                if (draftItemRef.current) {
+                  const nextDraft: CabinetItem = {
                     ...updated,
+                    title: draftItemRef.current.title,
                     blockCount: updated.blocks.length,
                     blocksLoaded: true,
-                  });
-                  return true;
+                  };
+                  // Auto-save new item immediately once an attachment or entry is added
+                  const saved = await persistDraftRecord(nextDraft, { activateInPlace: true });
+                  return saved !== null;
                 }
                 return handleUpdateItem(updated);
               }}
