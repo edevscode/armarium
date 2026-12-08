@@ -27,10 +27,215 @@ const CROCKFORD_MAP: Record<string, number> = (() => {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// Unwrapped 256-bit DEK lives strictly in module-private memory as a non-extractable CryptoKey.
-// Never persisted to localStorage, sessionStorage, IndexedDB, or React state.
+// Unwrapped 256-bit DEK lives in module-private memory as a non-extractable CryptoKey.
+// Never persisted to localStorage, sessionStorage, or React state.
+// Only when a user explicitly enables "Keep unlocked on this device" is the non-extractable
+// CryptoKey handle stored in browser IndexedDB with an enforced inactivity expiry.
 let activeDek: CryptoKey | null = null;
 let activeVaultUserId: string | null = null;
+
+const DEVICE_VAULT_DB_NAME = 'armarium-device-vault';
+const DEVICE_VAULT_STORE = 'keys';
+const DEVICE_VAULT_DB_VERSION = 1;
+
+interface PersistedDeviceKeyRecord {
+  userId: string;
+  dek: CryptoKey;
+  vaultFingerprint: string;
+  lastActiveAt: number;
+  expiresAt: number;
+}
+
+export function getVaultFingerprint(metadata: VaultMetadata): string {
+  return `${metadata.wrappedDek}:${metadata.wrapIv}`;
+}
+
+export function isDeviceKeyStorageSupported(): boolean {
+  return typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined';
+}
+
+function openDeviceVaultDb(): Promise<IDBDatabase | null> {
+  if (!isDeviceKeyStorageSupported()) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = window.indexedDB.open(DEVICE_VAULT_DB_NAME, DEVICE_VAULT_DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DEVICE_VAULT_STORE)) {
+          db.createObjectStore(DEVICE_VAULT_STORE, { keyPath: 'userId' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbGetDeviceKey(userId: string): Promise<PersistedDeviceKeyRecord | null> {
+  const db = await openDeviceVaultDb();
+  if (!db) return null;
+  try {
+    return await new Promise<PersistedDeviceKeyRecord | null>((resolve) => {
+      const tx = db.transaction(DEVICE_VAULT_STORE, 'readonly');
+      const store = tx.objectStore(DEVICE_VAULT_STORE);
+      const req = store.get(userId);
+      req.onsuccess = () => resolve((req.result as PersistedDeviceKeyRecord | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  } finally {
+    db.close();
+  }
+}
+
+async function idbPutDeviceKey(record: PersistedDeviceKeyRecord): Promise<boolean> {
+  const db = await openDeviceVaultDb();
+  if (!db) return false;
+  try {
+    return await new Promise<boolean>((resolve) => {
+      const tx = db.transaction(DEVICE_VAULT_STORE, 'readwrite');
+      const store = tx.objectStore(DEVICE_VAULT_STORE);
+      store.put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    });
+  } catch {
+    return false;
+  } finally {
+    db.close();
+  }
+}
+
+export async function clearPersistedDeviceVault(userId?: string): Promise<void> {
+  const db = await openDeviceVaultDb();
+  if (!db) return;
+  try {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(DEVICE_VAULT_STORE, 'readwrite');
+      const store = tx.objectStore(DEVICE_VAULT_STORE);
+      if (userId) {
+        store.delete(userId);
+      } else {
+        store.clear();
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    });
+  } catch {
+    // Best-effort cleanup
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Persists the active non-extractable runtime DEK handle to browser IndexedDB
+ * for opt-in Trusted Device mode, bound to userId + vaultFingerprint + inactivity expiry.
+ */
+export async function persistActiveDekToDevice(
+  userId: string,
+  metadata: VaultMetadata,
+  inactivityTimeoutMs: number
+): Promise<boolean> {
+  if (!activeDek || activeVaultUserId !== userId || activeDek.extractable) {
+    return false;
+  }
+  const now = Date.now();
+  return idbPutDeviceKey({
+    userId,
+    dek: activeDek,
+    vaultFingerprint: getVaultFingerprint(metadata),
+    lastActiveAt: now,
+    expiresAt: now + inactivityTimeoutMs,
+  });
+}
+
+/**
+ * Slides the persisted device key's inactivity expiry while the user is actively using Armarium.
+ */
+export async function touchDeviceVaultActivity(
+  userId: string,
+  metadata: VaultMetadata,
+  inactivityTimeoutMs: number
+): Promise<void> {
+  if (!activeDek || activeVaultUserId !== userId) return;
+  const existing = await idbGetDeviceKey(userId);
+  if (!existing) return;
+  const now = Date.now();
+  await idbPutDeviceKey({
+    ...existing,
+    dek: activeDek,
+    vaultFingerprint: getVaultFingerprint(metadata),
+    lastActiveAt: now,
+    expiresAt: now + inactivityTimeoutMs,
+  });
+}
+
+/**
+ * Attempts to restore a previously persisted non-extractable DEK from IndexedDB
+ * on page load. Validates userId, CryptoKey non-extractability, vault fingerprint,
+ * and inactivity expiry; deletes invalid or expired records immediately.
+ */
+export async function tryRestoreVaultFromDevice(
+  userId: string,
+  metadata: VaultMetadata,
+  inactivityTimeoutMs: number
+): Promise<{ restored: boolean; expired: boolean }> {
+  const record = await idbGetDeviceKey(userId);
+  if (!record) {
+    return { restored: false, expired: false };
+  }
+
+  const now = Date.now();
+  const expectedFingerprint = getVaultFingerprint(metadata);
+  const keyValid =
+    record.userId === userId &&
+    record.vaultFingerprint === expectedFingerprint &&
+    typeof CryptoKey !== 'undefined' &&
+    record.dek instanceof CryptoKey &&
+    record.dek.extractable === false &&
+    record.dek.type === 'secret' &&
+    record.dek.algorithm.name === 'AES-GCM';
+
+  if (!keyValid) {
+    await clearPersistedDeviceVault(userId);
+    return { restored: false, expired: false };
+  }
+
+  const isExpired =
+    !Number.isFinite(record.expiresAt) ||
+    !Number.isFinite(record.lastActiveAt) ||
+    now > record.expiresAt ||
+    now - record.lastActiveAt > inactivityTimeoutMs;
+
+  if (isExpired) {
+    await clearPersistedDeviceVault(userId);
+    return { restored: false, expired: true };
+  }
+
+  activeDek = record.dek;
+  activeVaultUserId = userId;
+
+  // Slide inactivity window on successful visit
+  await idbPutDeviceKey({
+    ...record,
+    lastActiveAt: now,
+    expiresAt: now + inactivityTimeoutMs,
+  });
+
+  return { restored: true, expired: false };
+}
+
+export async function hasPersistedDeviceVault(userId: string): Promise<boolean> {
+  const record = await idbGetDeviceKey(userId);
+  return record !== null && record.expiresAt > Date.now();
+}
 
 function randomBytes(length: number): Uint8Array<ArrayBuffer> {
   const buf = new Uint8Array(new ArrayBuffer(length));

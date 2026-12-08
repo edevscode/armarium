@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Lock, Search, X } from 'lucide-react';
+import { Lock, Search, Settings, X } from 'lucide-react';
 import { ArmariumMark } from './ArmariumMark';
 
 interface TopBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onBrandClick: () => void;
+  onOpenSettings: () => void;
   onLockCabinet: () => void;
 }
 
@@ -13,6 +14,7 @@ export function TopBar({
   searchQuery,
   onSearchChange,
   onBrandClick,
+  onOpenSettings,
   onLockCabinet,
 }: TopBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -88,6 +90,16 @@ export function TopBar({
               </kbd>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title="Vault settings & auto-lock"
+            aria-label="Vault settings"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-[2px] border border-rule bg-drawer px-2 text-ink-secondary transition-colors hover:border-ink hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna sm:h-9 sm:px-2.5"
+          >
+            <Settings className="h-3.5 w-3.5" strokeWidth={1.6} />
+          </button>
 
           <button
             type="button"

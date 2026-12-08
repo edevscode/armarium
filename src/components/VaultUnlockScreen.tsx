@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -39,12 +39,15 @@ interface VaultUnlockScreenProps {
   pendingRecoveryKey: string | null;
   legacyItemCount: number;
   hasLockedDraft: boolean;
+  keepUnlockedDefault?: boolean;
+  inactivityDurationLabel?: string;
+  deviceKeySupported?: boolean;
   warningSecondsLeft?: number | null;
   onResetIdleTimer?: () => void;
   onVaultCreated: (meta: VaultMetadata, recoveryKey: string) => void;
   onRecoveryAcknowledged: () => void;
-  onVaultUnlocked: () => void;
-  onVaultRecovered: (updatedMeta: VaultMetadata) => void;
+  onVaultUnlocked: (keepUnlocked: boolean) => void;
+  onVaultRecovered: (updatedMeta: VaultMetadata, keepUnlocked: boolean) => void;
   onVaultSetupConflict: (existingMeta: VaultMetadata) => void;
   onVaultReset: () => void;
   onSignOut: () => void;
@@ -57,6 +60,9 @@ export function VaultUnlockScreen({
   pendingRecoveryKey,
   legacyItemCount,
   hasLockedDraft,
+  keepUnlockedDefault = false,
+  inactivityDurationLabel = '10 minutes',
+  deviceKeySupported = false,
   warningSecondsLeft = null,
   onResetIdleTimer,
   onVaultCreated,
@@ -72,8 +78,13 @@ export function VaultUnlockScreen({
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
   const [showPassphrase, setShowPassphrase] = useState(false);
+  const [rememberDevice, setRememberDevice] = useState(keepUnlockedDefault);
   const [generatedPassphrase, setGeneratedPassphrase] = useState<string | null>(null);
   const [copiedGeneratedPass, setCopiedGeneratedPass] = useState(false);
+
+  useEffect(() => {
+    setRememberDevice(keepUnlockedDefault);
+  }, [keepUnlockedDefault]);
 
   const [recoverMode, setRecoverMode] = useState(false);
   const [recoveryKeyInput, setRecoveryKeyInput] = useState('');
@@ -236,7 +247,7 @@ export function VaultUnlockScreen({
     try {
       await unlockVaultWithPassphrase(userId, passphrase, vaultMeta);
       setPassphrase('');
-      onVaultUnlocked();
+      onVaultUnlocked(deviceKeySupported && rememberDevice);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Incorrect vault passphrase.');
     } finally {
@@ -281,7 +292,7 @@ export function VaultUnlockScreen({
       setGeneratedPassphrase(null);
       setCopiedGeneratedPass(false);
       setRecoverMode(false);
-      onVaultRecovered(updated);
+      onVaultRecovered(updated, deviceKeySupported && rememberDevice);
     } catch (err) {
       clearVaultKey();
       setError(err instanceof Error ? err.message : 'Unable to recover vault.');
@@ -723,6 +734,24 @@ export function VaultUnlockScreen({
                   </div>
                 </div>
 
+                {deviceKeySupported && (
+                  <label className="flex cursor-pointer items-start gap-2 border border-rule bg-drawer/45 px-3 py-2 text-[12px] text-ink-secondary">
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={rememberDevice}
+                      onChange={(e) => setRememberDevice(e.target.checked)}
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-ink"
+                    />
+                    <span className="leading-snug">
+                      Keep unlocked on this device{' '}
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        ({inactivityDurationLabel} inactivity)
+                      </span>
+                    </span>
+                  </label>
+                )}
+
                 <button
                   type="submit"
                   disabled={busy}
@@ -948,7 +977,11 @@ export function VaultUnlockScreen({
           {/* Subtle Architectural Footer */}
           <div className="flex items-center justify-between border-t border-rule bg-drawer/55 px-4 py-2.5 font-mono text-[9px] tracking-[0.1em] text-ink-muted uppercase sm:px-8 sm:py-3 sm:text-[9.5px] sm:tracking-[0.12em]">
             <span>AES-256-GCM · ARGON2ID</span>
-            <span>KEY HELD IN MEMORY ONLY</span>
+            <span>
+              {deviceKeySupported && rememberDevice && !isSetup && !isRecoveryDisplay
+                ? 'TRUSTED DEVICE · NON-EXTRACTABLE'
+                : 'KEY HELD IN MEMORY ONLY'}
+            </span>
           </div>
         </div>
       </main>

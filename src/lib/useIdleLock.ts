@@ -5,6 +5,7 @@ interface UseIdleLockOptions {
   timeoutMs?: number;
   warningMs?: number;
   onLock: () => void;
+  onActivity?: () => void;
 }
 
 /**
@@ -16,6 +17,7 @@ export function useIdleLock({
   timeoutMs = 10 * 60 * 1000, // 10 minutes default
   warningMs = 60 * 1000, // 60-second pre-lock warning
   onLock,
+  onActivity,
 }: UseIdleLockOptions): {
   warningSecondsLeft: number | null;
   resetIdleTimer: () => void;
@@ -25,11 +27,14 @@ export function useIdleLock({
   const lockedRef = useRef<boolean>(false);
   const onLockRef = useRef(onLock);
   onLockRef.current = onLock;
+  const onActivityRef = useRef(onActivity);
+  onActivityRef.current = onActivity;
 
   const resetIdleTimer = useCallback(() => {
     lastActivityRef.current = Date.now();
     lockedRef.current = false;
     setWarningSecondsLeft(null);
+    onActivityRef.current?.();
   }, []);
 
   useEffect(() => {
@@ -43,6 +48,7 @@ export function useIdleLock({
     lockedRef.current = false;
 
     let lastRecorded = Date.now();
+    let lastNotifiedActivity = Date.now();
     const recordActivity = () => {
       const now = Date.now();
       // Throttle DOM activity resets to once per second
@@ -50,6 +56,11 @@ export function useIdleLock({
       lastRecorded = now;
       lastActivityRef.current = now;
       setWarningSecondsLeft((prev) => (prev !== null ? null : prev));
+      // Throttle persistence callback to once every 60 seconds
+      if (now - lastNotifiedActivity >= 60_000) {
+        lastNotifiedActivity = now;
+        onActivityRef.current?.();
+      }
     };
 
     const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'wheel', 'touchstart'];

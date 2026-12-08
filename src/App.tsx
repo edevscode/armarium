@@ -47,11 +47,24 @@ import {
   updateItemRecord,
 } from './lib/cabinetService';
 import {
+  clearPersistedDeviceVault,
   clearVaultKey,
   decryptLockedDraft,
   encryptLockedDraft,
+  isDeviceKeyStorageSupported,
   isVaultUnlockedFor,
+  persistActiveDekToDevice,
+  touchDeviceVaultActivity,
+  tryRestoreVaultFromDevice,
 } from './lib/vaultCrypto';
+import {
+  DEFAULT_INACTIVITY_TIMEOUT_MS,
+  DEFAULT_VAULT_SETTINGS,
+  formatInactivityDuration,
+  loadVaultSettings,
+  saveVaultSettings,
+  type VaultDeviceSettings,
+} from './lib/vaultSettings';
 import { useIdleLock } from './lib/useIdleLock';
 import {
   deleteFromCloudinary,
@@ -67,6 +80,7 @@ import { AddDrawerSheet } from './components/AddDrawerSheet';
 import { AuthPage, type AuthMode } from './components/AuthPage';
 import { VaultUnlockScreen } from './components/VaultUnlockScreen';
 import { VaultMigrationModal } from './components/VaultMigrationModal';
+import { VaultSettingsModal } from './components/VaultSettingsModal';
 import { useConfirm, useDialogChoice } from './components/ConfirmDialog';
 import { clearSensitiveClipboard } from './components/details/CopyField';
 
@@ -233,6 +247,8 @@ export default function App() {
 
   // Zero-knowledge Vault state (DEK itself lives strictly in module-private vaultCrypto.ts)
   const [vaultMeta, setVaultMeta] = useState<VaultMetadata | null>(null);
+  const vaultMetaRef = useRef<VaultMetadata | null>(null);
+  vaultMetaRef.current = vaultMeta;
   const [vaultLoading, setVaultLoading] = useState(false);
   const [vaultError, setVaultError] = useState<string | null>(null);
   const [vaultSchemaMissing, setVaultSchemaMissing] = useState(false);
@@ -240,6 +256,15 @@ export default function App() {
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
   const [lockedDraft, setLockedDraft] = useState<LockedDraftPayload | null>(null);
   const [lockedDraftPublicIds, setLockedDraftPublicIds] = useState<string[]>([]);
+
+  // Per-device vault session & auto-lock settings
+  const [vaultSettings, setVaultSettings] = useState<VaultDeviceSettings>(DEFAULT_VAULT_SETTINGS);
+  const vaultSettingsRef = useRef<VaultDeviceSettings>(DEFAULT_VAULT_SETTINGS);
+  vaultSettingsRef.current = vaultSettings;
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [deviceKeyPersisted, setDeviceKeyPersisted] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const deviceKeySupported = isDeviceKeyStorageSupported();
 
   // Real-data migration state (0 -> 1 -> 2)
   const [migrationCounts, setMigrationCounts] = useState<MigrationCounts>(EMPTY_MIGRATION_COUNTS);
@@ -422,33 +447,83 @@ export default function App() {
     };
   }, []);
 
-  // 2. Load user's vault metadata + migration counts when authenticated
-  const refreshVaultState = useCallback(async (userId: string) => {
-    setVaultLoading(true);
-    setVaultError(null);
-    setVaultSchemaMissing(false);
-    setSchemaMissing(false);
-    try {
-      const [meta, counts] = await Promise.all([
-        loadVaultMetadata(userId),
-        getMigrationCounts(userId),
-      ]);
-      setVaultMeta(meta);
-      setMigrationCounts(counts);
-      // Sync unlocked flag with module-private key state
-      setVaultUnlocked(isVaultUnlockedFor(userId) && meta !== null);
-    } catch (err) {
-      if (isMissingVaultSchemaError(err)) {
-        setVaultSchemaMissing(true);
-      } else if (isMissingSchemaError(err)) {
-        setSchemaMissing(true);
-      } else {
-        setVaultError(formatErrorMessage(err));
+  // 2. Load user's vault metadata + migration counts + opt-in trusted-device key when authenticated
+  const refreshVaultState = useCallback(
+    async (userId: string) => {
+      setVaultLoading(true);
+      setVaultError(null);
+      setVaultSchemaMissing(false);
+      setSchemaMissing(false);
+      const prefs = loadVaultSettings(userId);
+      setVaultSettings(prefs);
+      try {
+        const [meta, counts] = await Promise.all([
+          loadVaultMetadata(userId),
+          getMigrationCounts(userId),
+        ]);
+        setVaultMeta(meta);
+        setMigrationCounts(counts);
+
+        if (meta === null) {
+          setVaultUnlocked(false);
+          setDeviceKeyPersisted(false);
+          return;
+        }
+
+        if (isVaultUnlockedFor(userId)) {
+          setVaultUnlocked(true);
+          return;
+        }
+
+        if (prefs.keepUnlocked) {
+          const restored = await tryRestoreVaultFromDevice(
+            userId,
+            meta,
+            prefs.inactivityTimeoutMs
+          );
+          if (restored.restored) {
+            setVaultUnlocked(true);
+            setDeviceKeyPersisted(true);
+            return;
+          }
+          setDeviceKeyPersisted(false);
+          if (restored.expired && prefs.actionOnExpire === 'signout') {
+            clearPasswordRecoveryActive();
+            clearVaultKey();
+            await clearPersistedDeviceVault();
+            try {
+              const { error } = await supabase.auth.signOut();
+              if (error) {
+                await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+              }
+            } catch {
+              await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+            }
+            setUser(null);
+            setAuthMode('signin');
+            pushHash('#/login');
+            return;
+          }
+        } else {
+          void clearPersistedDeviceVault(userId);
+          setDeviceKeyPersisted(false);
+        }
+
+        setVaultUnlocked(false);
+      } catch (err) {
+        if (isMissingVaultSchemaError(err)) {
+          setVaultSchemaMissing(true);
+        } else if (isMissingSchemaError(err)) {
+          setSchemaMissing(true);
+        } else {
+          setVaultError(formatErrorMessage(err));
+        }
+      } finally {
+        setVaultLoading(false);
       }
-    } finally {
-      setVaultLoading(false);
-    }
-  }, []);
+    },
+    [pushHash]
+  );
 
   useEffect(() => {
     if (!user || isPasswordRecovery) {
@@ -459,6 +534,10 @@ export default function App() {
       setVaultError(null);
       setVaultSchemaMissing(false);
       setVaultUnlocked(false);
+      setDeviceKeyPersisted(false);
+      setIsSettingsOpen(false);
+      setSettingsError(null);
+      setVaultSettings(DEFAULT_VAULT_SETTINGS);
       setPendingRecoveryKey(null);
       setLockedDraft(null);
       setLockedDraftPublicIds([]);
@@ -711,8 +790,11 @@ export default function App() {
       }
 
       clearVaultKey();
+      void clearPersistedDeviceVault(user?.id);
       itemLoadSeqRef.current++;
       setVaultUnlocked(false);
+      setDeviceKeyPersisted(false);
+      setIsSettingsOpen(false);
       setPendingRecoveryKey(null);
       setActiveBlocksState(null);
       setItemBlocksLoading(false);
@@ -737,17 +819,75 @@ export default function App() {
     [user, draftItem, flushPendingTitleSave, setActiveBlocksState]
   );
 
-  // 9. 10-minute idle auto-lock with 60-second pre-lock warning
-  //    Also active while the one-time Recovery Key screen is displayed so an
-  //    unattended setup screen cannot leave the Recovery Key exposed indefinitely.
+  // 9. Configurable inactivity auto-lock / auto-sign-out with 60-second pre-lock warning.
+  //    While the one-time Recovery Key display is open, always cap inactivity to 10 minutes max.
+  const effectiveIdleTimeoutMs =
+    pendingRecoveryKey !== null
+      ? Math.min(vaultSettings.inactivityTimeoutMs, DEFAULT_INACTIVITY_TIMEOUT_MS)
+      : vaultSettings.inactivityTimeoutMs;
+
   const { warningSecondsLeft, resetIdleTimer } = useIdleLock({
     enabled: Boolean(user && !isPasswordRecovery && vaultUnlocked) && !isMigrationBusy,
-    timeoutMs: 10 * 60 * 1000,
+    timeoutMs: effectiveIdleTimeoutMs,
     warningMs: 60 * 1000,
+    onActivity: () => {
+      if (
+        user &&
+        pendingRecoveryKey === null &&
+        vaultSettingsRef.current.keepUnlocked &&
+        vaultMetaRef.current &&
+        isVaultUnlockedFor(user.id)
+      ) {
+        void touchDeviceVaultActivity(
+          user.id,
+          vaultMetaRef.current,
+          vaultSettingsRef.current.inactivityTimeoutMs
+        );
+      }
+    },
     onLock: () => {
-      void handleLockVault('idle');
+      const hasDirtyDraft =
+        draftItemRef.current !== null && isDraftDirty(draftItemRef.current);
+      if (
+        pendingRecoveryKey === null &&
+        vaultSettingsRef.current.actionOnExpire === 'signout' &&
+        !hasDirtyDraft
+      ) {
+        void handleSignOut(true);
+      } else {
+        void handleLockVault('idle');
+      }
     },
   });
+
+  // Update per-device session & auto-lock settings
+  const handleUpdateVaultSettings = async (next: VaultDeviceSettings) => {
+    if (!user) return;
+    setSettingsError(null);
+    const clean = saveVaultSettings(user.id, next);
+    setVaultSettings(clean);
+
+    if (clean.keepUnlocked) {
+      if (vaultMetaRef.current && isVaultUnlockedFor(user.id)) {
+        const ok = await persistActiveDekToDevice(
+          user.id,
+          vaultMetaRef.current,
+          clean.inactivityTimeoutMs
+        );
+        setDeviceKeyPersisted(ok);
+        if (!ok) {
+          const reverted = saveVaultSettings(user.id, { ...clean, keepUnlocked: false });
+          setVaultSettings(reverted);
+          setSettingsError(
+            'Could not save the device key in this browser (e.g., private browsing). Memory-only mode remains active.'
+          );
+        }
+      }
+    } else {
+      await clearPersistedDeviceVault(user.id);
+      setDeviceKeyPersisted(false);
+    }
+  };
 
   // 10. Sign out of Supabase Auth (from VaultUnlockScreen, schema prompt, or password recovery cancel)
   const handleSignOut = async (skipDraftConfirm = false) => {
@@ -787,11 +927,14 @@ export default function App() {
     flushPendingTitleSave();
     clearPasswordRecoveryActive();
     clearVaultKey();
+    await clearPersistedDeviceVault();
     itemLoadSeqRef.current++;
     setLockedDraft(null);
     setLockedDraftPublicIds([]);
     setPendingRecoveryKey(null);
     setVaultUnlocked(false);
+    setDeviceKeyPersisted(false);
+    setIsSettingsOpen(false);
     setVaultMeta(null);
     setIsMigrationModalOpen(false);
     setSyncError(null);
@@ -814,9 +957,34 @@ export default function App() {
     pushHash('#/login');
   };
 
-  // Post-unlock handler (restores encrypted in-memory draft if held; reopens migration Stage 3 if requested)
-  const handlePostVaultUnlock = async () => {
+  // Post-unlock handler (persists opt-in device key, restores encrypted in-memory draft if held)
+  const handlePostVaultUnlock = async (
+    updatedMeta?: VaultMetadata,
+    keepUnlockedChoice?: boolean
+  ) => {
     if (!user) return;
+
+    let activeSettings = vaultSettingsRef.current;
+    if (typeof keepUnlockedChoice === 'boolean' && keepUnlockedChoice !== activeSettings.keepUnlocked) {
+      activeSettings = saveVaultSettings(user.id, {
+        ...activeSettings,
+        keepUnlocked: keepUnlockedChoice,
+      });
+      setVaultSettings(activeSettings);
+    }
+
+    const effectiveMeta = updatedMeta ?? vaultMetaRef.current;
+    if (activeSettings.keepUnlocked && effectiveMeta) {
+      const persisted = await persistActiveDekToDevice(
+        user.id,
+        effectiveMeta,
+        activeSettings.inactivityTimeoutMs
+      );
+      setDeviceKeyPersisted(persisted);
+    } else {
+      await clearPersistedDeviceVault(user.id);
+      setDeviceKeyPersisted(false);
+    }
 
     if (lockedDraft) {
       try {
@@ -1809,6 +1977,9 @@ export default function App() {
         pendingRecoveryKey={pendingRecoveryKey}
         legacyItemCount={migrationCounts.v0Count}
         hasLockedDraft={lockedDraft !== null}
+        keepUnlockedDefault={vaultSettings.keepUnlocked}
+        inactivityDurationLabel={formatInactivityDuration(vaultSettings.inactivityTimeoutMs)}
+        deviceKeySupported={deviceKeySupported}
         warningSecondsLeft={pendingRecoveryKey !== null ? warningSecondsLeft : null}
         onResetIdleTimer={resetIdleTimer}
         onVaultCreated={(meta, recoveryKey) => {
@@ -1820,12 +1991,12 @@ export default function App() {
         onRecoveryAcknowledged={() => {
           setPendingRecoveryKey(null);
         }}
-        onVaultUnlocked={() => {
-          void handlePostVaultUnlock();
+        onVaultUnlocked={(keepUnlockedChoice) => {
+          void handlePostVaultUnlock(undefined, keepUnlockedChoice);
         }}
-        onVaultRecovered={(updatedMeta) => {
+        onVaultRecovered={(updatedMeta, keepUnlockedChoice) => {
           setVaultMeta(updatedMeta);
-          void handlePostVaultUnlock();
+          void handlePostVaultUnlock(updatedMeta, keepUnlockedChoice);
         }}
         onVaultSetupConflict={(existingMeta) => {
           setVaultMeta(existingMeta);
@@ -1833,8 +2004,10 @@ export default function App() {
           setPendingRecoveryKey(null);
         }}
         onVaultReset={() => {
+          void clearPersistedDeviceVault(user.id);
           setVaultMeta(null);
           setVaultUnlocked(false);
+          setDeviceKeyPersisted(false);
           setPendingRecoveryKey(null);
           setLockedDraft(null);
           setLockedDraftPublicIds([]);
@@ -1874,10 +2047,14 @@ export default function App() {
           setSearchQuery(val);
         }}
         onBrandClick={() => void handleReturnToCabinet()}
+        onOpenSettings={() => {
+          setSettingsError(null);
+          setIsSettingsOpen(true);
+        }}
         onLockCabinet={() => void handleLockVault('manual')}
       />
 
-      {/* 60-Second Pre-Lock Inactivity Warning Bar */}
+      {/* 60-Second Pre-Lock / Pre-Sign-Out Inactivity Warning Bar */}
       {warningSecondsLeft !== null && (
         <div
           role="status"
@@ -1887,7 +2064,10 @@ export default function App() {
           <div className="flex min-w-0 items-center gap-2">
             <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
             <span>
-              Vault will lock due to inactivity in{' '}
+              {vaultSettings.actionOnExpire === 'signout' &&
+              !(draftItem && isDraftDirty(draftItem))
+                ? 'Account will sign out due to inactivity in '
+                : 'Vault will lock due to inactivity in '}
               <strong className="font-mono tabular-nums">{warningSecondsLeft}s</strong>.
               {draftItem && isDraftDirty(draftItem)
                 ? ' Unsaved draft will be encrypted in tab memory.'
@@ -2117,6 +2297,20 @@ export default function App() {
         nextDrawerCode={String(drawers.length + 1).padStart(2, '0')}
         onClose={() => setIsAddDrawerOpen(false)}
         onCreateDrawer={(draft) => void handleCreateDrawer(draft)}
+      />
+
+      {/* Per-Device Vault Session & Auto-Lock Settings */}
+      <VaultSettingsModal
+        isOpen={isSettingsOpen}
+        userEmail={user.email}
+        settings={vaultSettings}
+        storageSupported={deviceKeySupported}
+        deviceKeyPersisted={deviceKeyPersisted}
+        error={settingsError}
+        onUpdateSettings={(next) => void handleUpdateVaultSettings(next)}
+        onLockNow={() => void handleLockVault('manual')}
+        onSignOut={() => void handleSignOut()}
+        onClose={() => setIsSettingsOpen(false)}
       />
 
       {/* Safe Resumable Real-Data Migration Modal (0 -> 1 -> 2) */}
