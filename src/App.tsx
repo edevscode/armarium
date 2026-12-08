@@ -820,10 +820,11 @@ export default function App() {
   );
 
   // 9. Configurable inactivity auto-lock / auto-sign-out with 60-second pre-lock warning.
-  //    While the one-time Recovery Key display is open, always cap inactivity to 10 minutes max.
+  //    When "Keep unlocked on this device" is OFF (or while Recovery Key is displayed),
+  //    always enforce the strict 10-minute default lock.
   const effectiveIdleTimeoutMs =
-    pendingRecoveryKey !== null
-      ? Math.min(vaultSettings.inactivityTimeoutMs, DEFAULT_INACTIVITY_TIMEOUT_MS)
+    pendingRecoveryKey !== null || !vaultSettings.keepUnlocked
+      ? DEFAULT_INACTIVITY_TIMEOUT_MS
       : vaultSettings.inactivityTimeoutMs;
 
   const { warningSecondsLeft, resetIdleTimer } = useIdleLock({
@@ -850,6 +851,7 @@ export default function App() {
         draftItemRef.current !== null && isDraftDirty(draftItemRef.current);
       if (
         pendingRecoveryKey === null &&
+        vaultSettingsRef.current.keepUnlocked &&
         vaultSettingsRef.current.actionOnExpire === 'signout' &&
         !hasDirtyDraft
       ) {
@@ -879,7 +881,7 @@ export default function App() {
           const reverted = saveVaultSettings(user.id, { ...clean, keepUnlocked: false });
           setVaultSettings(reverted);
           setSettingsError(
-            'Could not save the device key in this browser (e.g., private browsing). Memory-only mode remains active.'
+            'This browser mode does not allow keeping your vault unlocked across sessions.'
           );
         }
       }
@@ -2064,7 +2066,8 @@ export default function App() {
           <div className="flex min-w-0 items-center gap-2">
             <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
             <span>
-              {vaultSettings.actionOnExpire === 'signout' &&
+              {vaultSettings.keepUnlocked &&
+              vaultSettings.actionOnExpire === 'signout' &&
               !(draftItem && isDraftDirty(draftItem))
                 ? 'Account will sign out due to inactivity in '
                 : 'Vault will lock due to inactivity in '}

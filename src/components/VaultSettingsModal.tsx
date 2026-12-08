@@ -59,6 +59,7 @@ export function VaultSettingsModal({
     onUpdateSettings({ ...settings, actionOnExpire });
   };
 
+  const controlsDisabled = !settings.keepUnlocked || !storageSupported;
   const durationLabel = formatInactivityDuration(settings.inactivityTimeoutMs);
 
   return createPortal(
@@ -117,8 +118,8 @@ export function VaultSettingsModal({
                   </span>
                 </div>
                 <p className="mt-1 text-[12px] leading-relaxed text-ink-secondary">
-                  Stay unlocked across refreshes and reopening this browser until your inactivity
-                  timer expires. Uses a non-extractable browser key (IndexedDB).
+                  Stay unlocked on this browser across refreshes until your inactivity timer
+                  expires. Use only on a personal device protected by a screen lock.
                 </p>
               </div>
 
@@ -150,26 +151,28 @@ export function VaultSettingsModal({
                   Active on this device
                 </span>
               ) : (
-                <span className="text-ink-muted">Memory only · Locks on refresh</span>
+                <span className="text-ink-muted">Default · Locks on close or 10m idle</span>
               )}
               <span className="text-ink-muted">Personal device only</span>
             </div>
 
             {!storageSupported && (
               <p className="mt-2 text-[11.5px] text-sienna">
-                IndexedDB is unavailable in this browser mode. Memory-only locking remains active.
+                This browser mode does not support staying unlocked across sessions.
               </p>
             )}
           </div>
 
           {/* 2. Inactivity Timeout Selector */}
-          <div>
+          <div className={controlsDisabled ? 'opacity-50' : ''}>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.14em] text-ink-secondary uppercase">
                 <Clock className="h-3.5 w-3.5" strokeWidth={1.6} />
                 Auto-{settings.actionOnExpire === 'signout' ? 'Sign Out' : 'Lock'} After Inactivity
               </span>
-              <span className="font-mono text-[10px] text-sienna">{durationLabel}</span>
+              <span className="font-mono text-[10px] text-sienna">
+                {controlsDisabled ? '10 minutes' : durationLabel}
+              </span>
             </div>
 
             <div className="mt-2 grid grid-cols-4 gap-1.5">
@@ -179,11 +182,12 @@ export function VaultSettingsModal({
                   <button
                     key={preset.ms}
                     type="button"
+                    disabled={controlsDisabled}
                     onClick={() => setTimeoutMs(preset.ms)}
-                    className={`h-8.5 rounded-[2px] border px-1.5 font-mono text-[10.5px] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna ${
-                      selected
+                    className={`h-8.5 rounded-[2px] border px-1.5 font-mono text-[10.5px] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna disabled:cursor-not-allowed ${
+                      selected && !controlsDisabled
                         ? 'border-ink bg-ink font-medium text-folio'
-                        : 'border-rule bg-drawer/70 text-ink-secondary hover:border-ink hover:text-ink'
+                        : 'border-rule bg-drawer/70 text-ink-secondary hover:border-ink hover:text-ink disabled:hover:border-rule disabled:hover:text-ink-secondary'
                     }`}
                   >
                     {preset.shortLabel}
@@ -194,24 +198,27 @@ export function VaultSettingsModal({
 
             <p className="mt-2 text-[11.5px] leading-relaxed text-ink-muted">
               {settings.keepUnlocked
-                ? `If you don't visit Armarium for ${durationLabel}, the saved device key is wiped automatically. Clicking Lock or Sign Out wipes it right away.`
-                : `Applies while this tab remains open. Turn on "Keep unlocked on this device" above if you want it to survive refreshes or days away.`}
+                ? `If you don't visit Armarium for ${durationLabel}, your session will automatically ${
+                    settings.actionOnExpire === 'signout' ? 'sign out' : 'lock'
+                  }. Clicking Lock or Sign Out ends it immediately.`
+                : 'Turn on "Keep unlocked on this device" above to customize auto-lock duration and behavior.'}
             </p>
           </div>
 
           {/* 3. Action When Timer Expires */}
-          <div>
+          <div className={controlsDisabled ? 'opacity-50' : ''}>
             <span className="block font-mono text-[10px] font-medium tracking-[0.14em] text-ink-secondary uppercase">
               When Inactivity Expires
             </span>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
+                disabled={controlsDisabled}
                 onClick={() => setActionOnExpire('lock')}
-                className={`border p-2.5 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna ${
-                  settings.actionOnExpire === 'lock'
+                className={`border p-2.5 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna disabled:cursor-not-allowed ${
+                  settings.actionOnExpire === 'lock' && !controlsDisabled
                     ? 'border-ink bg-drawer ring-1 ring-inset ring-ink/20'
-                    : 'border-rule bg-folio hover:border-rule-strong'
+                    : 'border-rule bg-folio hover:border-rule-strong disabled:hover:border-rule'
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase">
@@ -225,11 +232,12 @@ export function VaultSettingsModal({
 
               <button
                 type="button"
+                disabled={controlsDisabled}
                 onClick={() => setActionOnExpire('signout')}
-                className={`border p-2.5 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna ${
-                  settings.actionOnExpire === 'signout'
+                className={`border p-2.5 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna disabled:cursor-not-allowed ${
+                  settings.actionOnExpire === 'signout' && !controlsDisabled
                     ? 'border-sienna bg-sienna-soft/45 ring-1 ring-inset ring-sienna/25'
-                    : 'border-rule bg-folio hover:border-rule-strong'
+                    : 'border-rule bg-folio hover:border-rule-strong disabled:hover:border-rule'
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase">
@@ -237,7 +245,7 @@ export function VaultSettingsModal({
                   <span>Sign Out</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-ink-muted">
-                  Wipe device key and end account session.
+                  Lock vault and sign out of your account.
                 </p>
               </button>
             </div>

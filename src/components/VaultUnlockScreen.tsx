@@ -976,11 +976,11 @@ export function VaultUnlockScreen({
 
           {/* Subtle Architectural Footer */}
           <div className="flex items-center justify-between border-t border-rule bg-drawer/55 px-4 py-2.5 font-mono text-[9px] tracking-[0.1em] text-ink-muted uppercase sm:px-8 sm:py-3 sm:text-[9.5px] sm:tracking-[0.12em]">
-            <span>AES-256-GCM · ARGON2ID</span>
+            <span>END-TO-END ENCRYPTED</span>
             <span>
               {deviceKeySupported && rememberDevice && !isSetup && !isRecoveryDisplay
-                ? 'TRUSTED DEVICE · NON-EXTRACTABLE'
-                : 'KEY HELD IN MEMORY ONLY'}
+                ? 'TRUSTED DEVICE ENABLED'
+                : 'LOCKS ON TAB CLOSE'}
             </span>
           </div>
         </div>
