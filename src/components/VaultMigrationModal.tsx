@@ -268,30 +268,30 @@ export function VaultMigrationModal({
         </div>
 
         {/* Body */}
-        <div className="space-y-4 px-6 py-5">
+        <div className="space-y-3.5 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-5">
           {/* Status Counters */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="border border-rule bg-drawer/65 px-3 py-2.5">
-              <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="border border-rule bg-drawer/65 px-2.5 py-2 sm:px-3 sm:py-2.5">
+              <div className="font-mono text-[8.5px] tracking-[0.08em] text-ink-muted uppercase sm:text-[9.5px] sm:tracking-[0.12em]">
                 Legacy (v0)
               </div>
-              <div className="mt-1 font-mono text-[18px] font-medium text-ink tabular-nums">
+              <div className="mt-0.5 font-mono text-[16px] font-medium text-ink tabular-nums sm:mt-1 sm:text-[18px]">
                 {counts.v0Count}
               </div>
             </div>
-            <div className="border border-rule bg-drawer/65 px-3 py-2.5">
-              <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase">
+            <div className="border border-rule bg-drawer/65 px-2.5 py-2 sm:px-3 sm:py-2.5">
+              <div className="font-mono text-[8.5px] tracking-[0.08em] text-ink-muted uppercase sm:text-[9.5px] sm:tracking-[0.12em]">
                 Verified (v1)
               </div>
-              <div className="mt-1 font-mono text-[18px] font-medium text-ink tabular-nums">
+              <div className="mt-0.5 font-mono text-[16px] font-medium text-ink tabular-nums sm:mt-1 sm:text-[18px]">
                 {counts.v1Count}
               </div>
             </div>
-            <div className="border border-rule bg-drawer/65 px-3 py-2.5">
-              <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase">
+            <div className="border border-rule bg-drawer/65 px-2.5 py-2 sm:px-3 sm:py-2.5">
+              <div className="font-mono text-[8.5px] tracking-[0.08em] text-ink-muted uppercase sm:text-[9.5px] sm:tracking-[0.12em]">
                 Encrypted (v2)
               </div>
-              <div className="mt-1 font-mono text-[18px] font-medium text-sage tabular-nums">
+              <div className="mt-0.5 font-mono text-[16px] font-medium text-sage tabular-nums sm:mt-1 sm:text-[18px]">
                 {counts.v2Count}
               </div>
             </div>

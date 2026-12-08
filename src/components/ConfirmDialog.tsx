@@ -143,7 +143,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               }`}
             >
               {/* Body */}
-              <div className="px-6 pt-5 pb-6">
+              <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-5 sm:pb-6">
                 <p
                   className={`font-mono text-[10px] font-medium tracking-[0.18em] uppercase ${
                     isDanger ? 'text-sienna' : 'text-ink-muted'
@@ -154,21 +154,21 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
                 <h2
                   id="armarium-confirm-title"
-                  className="mt-2 font-serif text-[23px] leading-snug font-medium tracking-[-0.01em] text-ink"
+                  className="mt-1.5 font-serif text-[19px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[23px]"
                 >
                   {pending.options.title}
                 </h2>
 
                 <p
                   id="armarium-confirm-desc"
-                  className="mt-2.5 text-[13.5px] leading-relaxed text-ink-secondary"
+                  className="mt-2 text-[13px] leading-relaxed text-ink-secondary sm:mt-2.5 sm:text-[13.5px]"
                 >
                   {pending.options.description}
                 </p>
               </div>
 
               {/* Footer */}
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule bg-drawer px-6 py-3.5">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule bg-drawer px-4 py-3 sm:px-6 sm:py-3.5">
                 <button
                   ref={cancelButtonRef}
                   type="button"

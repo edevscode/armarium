@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type MouseEvent, type TouchEvent } from 'react';
-import { ArrowUpRight, Folder, Plus } from 'lucide-react';
+import { ArrowUpRight, Folder, MoreVertical, Plus } from 'lucide-react';
 import type {
   CabinetFolder,
   CabinetItem,
@@ -142,43 +142,46 @@ export function CabinetOverview({
       className="animate-folio flex-1 overflow-y-auto bg-cabinet"
       onContextMenu={openBackgroundMenu}
     >
-      <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 md:py-10">
+      <div className="mx-auto max-w-[1320px] px-3 py-3.5 sm:px-6 sm:py-6 md:py-10">
         {/* Archival Title Band */}
-        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-rule-strong pb-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-mono text-[11px] tracking-[0.18em] text-ink-muted uppercase">
-              Personal Digital Archive · {String(drawers.length).padStart(2, '0')} Drawers
+        <div className="mb-3.5 flex items-end justify-between gap-2 border-b border-rule-strong pb-3 sm:mb-6 sm:gap-4 sm:pb-5">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase sm:text-[11px] sm:tracking-[0.18em]">
+              <span className="hidden sm:inline">Personal Digital Archive · </span>
+              {String(drawers.length).padStart(2, '0')} Drawers
+              <span className="sm:hidden"> · {items.length} Items</span>
             </p>
-            <h1 className="mt-1 font-serif text-[28px] leading-tight font-medium tracking-[-0.01em] text-ink sm:text-[36px]">
+            <h1 className="mt-0.5 font-serif text-[22px] leading-tight font-medium tracking-[-0.01em] text-ink sm:mt-1 sm:text-[36px]">
               The Cabinet
             </h1>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:items-end">
-            <p className="max-w-md text-[13px] leading-relaxed text-ink-secondary sm:text-right">
+          <div className="flex shrink-0 flex-col items-end gap-3">
+            <p className="hidden max-w-md text-right text-[13px] leading-relaxed text-ink-secondary sm:block">
               Open any drawer to browse folders and items. Right-click a drawer to rename, paste, or
               delete.
             </p>
             <button
               type="button"
               onClick={onOpenAddDrawer}
-              className="inline-flex items-center gap-1.5 border border-rule-strong bg-folio px-3 py-1.5 font-mono text-[10.5px] font-medium tracking-[0.1em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna"
+              className="inline-flex items-center gap-1 border border-rule-strong bg-folio px-2.5 py-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna sm:gap-1.5 sm:px-3 sm:text-[10.5px] sm:tracking-[0.1em]"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-              New Drawer
+              <span>New Drawer</span>
             </button>
           </div>
         </div>
 
         {/* Active Clipboard Indicator (lets you carry Cut/Copy across drawers) */}
         {clipboard && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-sienna/35 bg-sienna-soft/55 px-4 py-2 font-mono text-[11px]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-sienna/35 bg-sienna-soft/55 px-3 py-1.5 font-mono text-[10.5px] sm:mb-4 sm:px-4 sm:py-2 sm:text-[11px]">
             <div className="flex min-w-0 items-center gap-2">
               <span className="border border-sienna/40 bg-folio px-1.5 py-0.5 text-[9.5px] font-medium tracking-[0.12em] text-sienna uppercase">
                 {clipboard.mode}
               </span>
               <span className="truncate text-ink">
-                {clipboard.label} — right-click a drawer or open one to paste
+                {clipboard.label}
+                <span className="hidden sm:inline"> — right-click a drawer or open one to paste</span>
               </span>
             </div>
             <button
@@ -193,7 +196,7 @@ export function CabinetOverview({
 
         {/* Outer Architectural Cabinet Casing */}
         <div className="border border-rule-strong bg-well p-1.5 sm:p-2">
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-3">
             {drawers.map((drawer) => {
               const drawerItems = items.filter((item) => item.drawerId === drawer.id);
               const rootFolders = folders.filter(
@@ -235,12 +238,12 @@ export function CabinetOverview({
                     <form
                       onSubmit={(e) => commitRename(e, drawer.id)}
                       onContextMenu={(e) => e.stopPropagation()}
-                      className="border-b border-rule px-5 pt-5 pb-4"
+                      className="px-3 py-3 sm:border-b sm:border-rule sm:px-5 sm:pt-5 sm:pb-4"
                     >
-                      <span className="font-mono text-[10px] tracking-[0.14em] text-sienna uppercase">
-                        Rename Drawer {drawer.code}
+                      <span className="font-mono text-[9.5px] tracking-[0.12em] text-sienna uppercase sm:text-[10px] sm:tracking-[0.14em]">
+                        Rename {drawer.code}
                       </span>
-                      <div className="mt-2 flex gap-1.5">
+                      <div className="mt-1.5 flex flex-col gap-1.5 sm:mt-2 sm:flex-row">
                         <input
                           type="text"
                           autoFocus
@@ -251,69 +254,89 @@ export function CabinetOverview({
                             if (e.key === 'Escape') setRenamingDrawerId(null);
                           }}
                           placeholder="Drawer name"
-                          className="h-9 min-w-0 flex-1 rounded-[2px] border border-ink bg-folio px-2.5 text-[13px] font-semibold tracking-[0.1em] text-ink uppercase focus:outline-none"
+                          className="h-8 min-w-0 flex-1 rounded-[2px] border border-ink bg-folio px-2 text-[12px] font-semibold tracking-[0.08em] text-ink uppercase focus:outline-none sm:h-9 sm:px-2.5 sm:text-[13px] sm:tracking-[0.1em]"
                         />
                         <button
                           type="submit"
-                          className="h-9 rounded-[2px] bg-ink px-3 font-mono text-[10px] uppercase text-folio"
+                          className="h-8 rounded-[2px] bg-ink px-2.5 font-mono text-[10px] uppercase text-folio sm:h-9 sm:px-3"
                         >
                           Save
                         </button>
                       </div>
                     </form>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => onOpenDrawer(drawer.id)}
-                      className="block w-full border-b border-rule px-5 pt-5 pb-4 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`font-mono text-[11px] font-medium tracking-[0.14em] transition-colors ${
-                            wasLastVisited
-                              ? 'text-sienna'
-                              : 'text-ink-muted group-hover:text-sienna'
-                          }`}
-                        >
-                          DRAWER {drawer.code}
-                        </span>
-                        <span className="border border-rule bg-cabinet/80 px-2 py-0.5 font-mono text-[10px] text-ink-secondary tabular-nums">
-                          {String(drawerItems.length).padStart(2, '0')}{' '}
-                          {drawerItems.length === 1 ? 'ITEM' : 'ITEMS'}
-                        </span>
-                      </div>
+                    <div className="relative sm:border-b sm:border-rule">
+                      <button
+                        type="button"
+                        onClick={() => onOpenDrawer(drawer.id)}
+                        className="block w-full px-3 pt-3 pb-2.5 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna sm:px-5 sm:pt-5 sm:pb-4"
+                      >
+                        <div className="flex items-center justify-between gap-1 pr-6 sm:pr-0">
+                          <span
+                            className={`font-mono text-[10px] font-medium tracking-[0.12em] transition-colors sm:text-[11px] sm:tracking-[0.14em] ${
+                              wasLastVisited
+                                ? 'text-sienna'
+                                : 'text-ink-muted group-hover:text-sienna'
+                            }`}
+                          >
+                            <span className="hidden sm:inline">DRAWER </span>
+                            {drawer.code}
+                          </span>
+                          <span className="border border-rule bg-cabinet/80 px-1.5 py-0.5 font-mono text-[9.5px] text-ink-secondary tabular-nums sm:px-2 sm:text-[10px]">
+                            {String(drawerItems.length).padStart(2, '0')}
+                            <span className="hidden sm:inline">
+                              {' '}
+                              {drawerItems.length === 1 ? 'ITEM' : 'ITEMS'}
+                            </span>
+                          </span>
+                        </div>
 
-                      <div className="mt-3 flex items-baseline justify-between gap-2">
-                        <h2 className="truncate text-[15px] font-semibold tracking-[0.16em] text-ink uppercase">
-                          {drawer.label}
-                        </h2>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase opacity-75 transition-all group-hover:text-sienna group-hover:opacity-100">
-                          Open
-                          <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
-                        </span>
-                      </div>
+                        <div className="mt-2 flex items-baseline justify-between gap-1.5 sm:mt-3 sm:gap-2">
+                          <h2 className="truncate text-[12.5px] font-semibold tracking-[0.1em] text-ink uppercase sm:text-[15px] sm:tracking-[0.16em]">
+                            {drawer.label}
+                          </h2>
+                          <span className="hidden shrink-0 items-center gap-0.5 font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase opacity-75 transition-all group-hover:text-sienna group-hover:opacity-100 sm:inline-flex">
+                            Open
+                            <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+                          </span>
+                        </div>
 
-                      {drawer.subtitle && (
-                        <p className="mt-1 truncate text-[12.5px] leading-snug text-ink-secondary">
-                          {drawer.subtitle}
-                        </p>
-                      )}
+                        {drawer.subtitle && (
+                          <p className="mt-0.5 truncate text-[11px] leading-snug text-ink-secondary sm:mt-1 sm:text-[12.5px]">
+                            {drawer.subtitle}
+                          </p>
+                        )}
 
-                      {/* Recessed Pull Groove */}
-                      <div className="mt-4 flex justify-center">
-                        <span
-                          className={`block h-[2px] transition-all duration-150 ${
-                            wasLastVisited
-                              ? 'w-14 bg-sienna'
-                              : 'w-10 bg-rule-strong group-hover:w-14 group-hover:bg-sienna'
-                          }`}
-                        />
-                      </div>
-                    </button>
+                        {/* Recessed Pull Groove */}
+                        <div className="mt-2.5 flex justify-center sm:mt-4">
+                          <span
+                            className={`block h-[2px] transition-all duration-150 ${
+                              wasLastVisited
+                                ? 'w-10 bg-sienna sm:w-14'
+                                : 'w-8 bg-rule-strong group-hover:w-12 group-hover:bg-sienna sm:w-10 sm:group-hover:w-14'
+                            }`}
+                          />
+                        </div>
+                      </button>
+
+                      {/* Compact mobile menu trigger (eliminates relying on long-press on phones) */}
+                      <button
+                        type="button"
+                        aria-label={`Options for ${drawer.label}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          openDrawerMenu(drawer, rect.right, rect.bottom);
+                        }}
+                        className="absolute top-2 right-1.5 p-1 text-ink-muted hover:text-ink sm:hidden"
+                      >
+                        <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                      </button>
+                    </div>
                   )}
 
-                  {/* Indexed Preview Slips */}
-                  <div className="flex-1 bg-folio/60 px-5 py-3">
+                  {/* Indexed Preview Slips (desktop/tablet; hidden on mobile so all drawers fit above the fold) */}
+                  <div className="hidden flex-1 bg-folio/60 px-5 py-3 sm:block">
                     {shownPreviews.length > 0 ? (
                       <ul className="divide-y divide-rule/70">
                         {shownPreviews.map((entry) =>
@@ -381,10 +404,10 @@ export function CabinetOverview({
         </div>
 
         {/* Quiet Archival Colophon */}
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.12em] text-ink-muted uppercase">
-          <span>ARMARIUM · PERSONAL DIGITAL CABINET</span>
+        <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[9.5px] tracking-[0.1em] text-ink-muted uppercase sm:mt-6 sm:text-[10px] sm:tracking-[0.12em]">
+          <span>ARMARIUM</span>
           <span className="tabular-nums">
-            {drawers.length} DRAWERS · {items.length} STORED ITEMS
+            {drawers.length} DRAWERS · {items.length} ITEMS
           </span>
         </footer>
       </div>

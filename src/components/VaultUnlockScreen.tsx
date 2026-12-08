@@ -337,13 +337,15 @@ export function VaultUnlockScreen({
     <div className="flex min-h-dvh flex-col bg-cabinet text-ink">
       {/* Top Architectural Masthead */}
       <header className="border-b border-rule-strong bg-folio">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 md:px-8">
-          <div className="flex items-center gap-2.5">
-            <ArmariumMark className="h-[20px] w-[20px] text-ink" />
-            <span className="text-[13px] font-semibold tracking-[0.22em] text-ink">ARMARIUM</span>
+        <div className="mx-auto flex h-12 max-w-[1440px] items-center justify-between gap-2 px-3 sm:h-14 sm:gap-3 sm:px-4 md:px-8">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <ArmariumMark className="h-[18px] w-[18px] text-ink sm:h-[20px] sm:w-[20px]" />
+            <span className="text-[12px] font-semibold tracking-[0.16em] text-ink sm:text-[13px] sm:tracking-[0.22em]">
+              ARMARIUM
+            </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {userEmail && (
               <span className="hidden truncate font-mono text-[10.5px] text-ink-muted sm:inline">
                 {userEmail}
@@ -353,7 +355,7 @@ export function VaultUnlockScreen({
               type="button"
               disabled={busy}
               onClick={onSignOut}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-[2px] border border-rule bg-drawer px-2.5 font-mono text-[10.5px] tracking-[0.08em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-rule bg-drawer px-2.5 font-mono text-[10px] tracking-[0.08em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink disabled:opacity-50 sm:h-8.5 sm:text-[10.5px]"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span>Sign Out</span>
@@ -363,17 +365,17 @@ export function VaultUnlockScreen({
       </header>
 
       {/* Main Centered Vault Folio */}
-      <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 md:py-12">
+      <main className="flex flex-1 items-center justify-center px-3 py-4 sm:px-6 sm:py-8 md:py-12">
         <div className="animate-folio w-full max-w-[500px] border border-rule-strong bg-folio shadow-[0_18px_48px_rgba(23,22,20,0.08)]">
           {/* STAGE A: ONE-TIME RECOVERY KEY DISPLAY */}
           {isRecoveryDisplay && pendingRecoveryKey ? (
-            <div className="p-6 sm:p-8">
+            <div className="p-4 sm:p-8">
               <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.18em] text-sienna uppercase">
                 <KeyRound className="h-3.5 w-3.5" strokeWidth={1.7} />
                 <span>Shown Once Only · Offline Backup</span>
               </div>
 
-              <h1 className="mt-2 font-serif text-[27px] leading-snug font-medium tracking-[-0.01em] text-ink">
+              <h1 className="mt-1.5 font-serif text-[22px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[27px]">
                 Save your Recovery Key
               </h1>
 
@@ -490,13 +492,13 @@ export function VaultUnlockScreen({
             </div>
           ) : isSetup ? (
             /* STAGE B: FIRST-TIME VAULT PASSPHRASE SETUP */
-            <div className="p-6 sm:p-8">
+            <div className="p-4 sm:p-8">
               <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.18em] text-sienna uppercase">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
                 <span>Zero-Knowledge Vault Setup</span>
               </div>
 
-              <h1 className="mt-2 font-serif text-[27px] leading-snug font-medium tracking-[-0.01em] text-ink">
+              <h1 className="mt-1.5 font-serif text-[22px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[27px]">
                 Create your vault passphrase
               </h1>
 
@@ -636,13 +638,13 @@ export function VaultUnlockScreen({
             </div>
           ) : !recoverMode ? (
             /* STAGE C: UNLOCK EXISTING VAULT */
-            <div className="p-6 sm:p-8">
+            <div className="p-4 sm:p-8">
               <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.18em] text-ink-muted uppercase">
                 <Lock className="h-3.5 w-3.5 text-sienna" strokeWidth={1.7} />
                 <span>Vault Locked</span>
               </div>
 
-              <h1 className="mt-2 font-serif text-[27px] leading-snug font-medium tracking-[-0.01em] text-ink">
+              <h1 className="mt-1.5 font-serif text-[22px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[27px]">
                 Unlock your vault
               </h1>
 
@@ -733,13 +735,13 @@ export function VaultUnlockScreen({
             </div>
           ) : (
             /* STAGE D: RECOVER WITH RECOVERY KEY (+ DESTRUCTIVE RESET) */
-            <div className="p-6 sm:p-8">
+            <div className="p-4 sm:p-8">
               <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.18em] text-sienna uppercase">
                 <KeyRound className="h-3.5 w-3.5" strokeWidth={1.7} />
                 <span>Vault Recovery</span>
               </div>
 
-              <h1 className="mt-2 font-serif text-[27px] leading-snug font-medium tracking-[-0.01em] text-ink">
+              <h1 className="mt-1.5 font-serif text-[22px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[27px]">
                 Recover your vault
               </h1>
 
@@ -944,7 +946,7 @@ export function VaultUnlockScreen({
           )}
 
           {/* Subtle Architectural Footer */}
-          <div className="flex items-center justify-between border-t border-rule bg-drawer/55 px-6 py-3 font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:px-8">
+          <div className="flex items-center justify-between border-t border-rule bg-drawer/55 px-4 py-2.5 font-mono text-[9px] tracking-[0.1em] text-ink-muted uppercase sm:px-8 sm:py-3 sm:text-[9.5px] sm:tracking-[0.12em]">
             <span>AES-256-GCM · ARGON2ID</span>
             <span>KEY HELD IN MEMORY ONLY</span>
           </div>

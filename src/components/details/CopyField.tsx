@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
 
 const SECRET_AUTO_HIDE_MS = 15_000;
@@ -117,7 +117,7 @@ export function CopyButton({ value, label = 'Copy', sensitive = false }: CopyBut
             ? 'Copy secret (auto-clears in 30s)'
             : 'Copy'
       }
-      className={`inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[10.5px] tracking-[0.06em] uppercase transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna ${
+      className={`inline-flex items-center gap-1 border px-2 py-1 font-mono text-[10px] tracking-[0.06em] uppercase transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna sm:gap-1.5 sm:text-[10.5px] ${
         status === 'copied'
           ? 'border-sage/40 bg-sage/10 text-sage'
           : status === 'blocked'
@@ -148,6 +148,7 @@ interface SecretFieldRowProps {
   sensitive?: boolean;
   copyable?: boolean;
   monospace?: boolean;
+  trailingAction?: ReactNode;
 }
 
 export function SecretFieldRow({
@@ -156,6 +157,7 @@ export function SecretFieldRow({
   sensitive = false,
   copyable = true,
   monospace = true,
+  trailingAction,
 }: SecretFieldRowProps) {
   const [revealed, setRevealed] = useState(false);
 
@@ -188,13 +190,13 @@ export function SecretFieldRow({
   const displayValue = sensitive && !revealed ? maskSecret() : value;
 
   return (
-    <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5">
       <div className="min-w-0 flex-1">
-        <div className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+        <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
           {label}
         </div>
         <div
-          className={`mt-1 break-all text-[13.5px] leading-snug text-ink ${
+          className={`mt-0.5 break-all text-[12.5px] leading-snug text-ink sm:mt-1 sm:text-[13.5px] ${
             monospace ? 'font-mono' : 'font-sans'
           } ${sensitive && !revealed ? 'tracking-[0.12em] text-ink-secondary select-none' : ''}`}
         >
@@ -202,27 +204,30 @@ export function SecretFieldRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
-        {sensitive && (
-          <button
-            type="button"
-            onClick={() => setRevealed((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 border border-rule bg-folio px-2 py-1 font-mono text-[10.5px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna"
-          >
-            {revealed ? (
-              <>
-                <EyeOff className="h-3 w-3" strokeWidth={1.6} />
-                Hide
-              </>
-            ) : (
-              <>
-                <Eye className="h-3 w-3" strokeWidth={1.6} />
-                Reveal
-              </>
-            )}
-          </button>
-        )}
-        {copyable && <CopyButton value={value} sensitive={sensitive} />}
+      <div className="flex shrink-0 items-center justify-between gap-1.5 sm:justify-end">
+        <div className="flex items-center gap-1.5">
+          {sensitive && (
+            <button
+              type="button"
+              onClick={() => setRevealed((prev) => !prev)}
+              className="inline-flex items-center gap-1 border border-rule bg-folio px-2 py-1 font-mono text-[10px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna sm:gap-1.5 sm:text-[10.5px]"
+            >
+              {revealed ? (
+                <>
+                  <EyeOff className="h-3 w-3" strokeWidth={1.6} />
+                  Hide
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3 w-3" strokeWidth={1.6} />
+                  Reveal
+                </>
+              )}
+            </button>
+          )}
+          {copyable && <CopyButton value={value} sensitive={sensitive} />}
+        </div>
+        {trailingAction}
       </div>
     </div>
   );

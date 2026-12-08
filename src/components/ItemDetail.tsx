@@ -19,6 +19,7 @@ import {
   Film,
   Image as ImageIcon,
   Lock,
+  MoreVertical,
   Music,
   Paperclip,
   Plus,
@@ -728,8 +729,7 @@ export function ItemDetail({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDraft, isSavingDraft, isUploading, item.title, onSaveDraft]);
 
-  const openSheetContextMenu = (e: MouseEvent) => {
-    e.preventDefault();
+  const openSheetMenuAt = (x: number, y: number) => {
     const canEditBlocks = isDraft || (!isLoadingBlocks && !loadError && Boolean(item.blocksLoaded));
     const items: ContextMenuItem[] = canEditBlocks
       ? [
@@ -791,11 +791,16 @@ export function ItemDetail({
     }
 
     setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
+      x,
+      y,
       header: item.title || (isDraft ? 'Unsaved Draft' : 'Untitled'),
       items,
     });
+  };
+
+  const openSheetContextMenu = (e: MouseEvent) => {
+    e.preventDefault();
+    openSheetMenuAt(e.clientX, e.clientY);
   };
 
   const grouped = groupBlocks(item.blocks);
@@ -807,21 +812,23 @@ export function ItemDetail({
       className="animate-folio flex-1 overflow-y-auto bg-cabinet"
       onContextMenu={openSheetContextMenu}
     >
-      <div className="mx-auto max-w-[960px] px-4 py-5 sm:px-6 md:py-7">
+      <div className="mx-auto max-w-[960px] px-2.5 py-2.5 sm:px-6 sm:py-5 md:py-7">
         <div className="border border-rule-strong bg-folio">
           {/* Clean Explorer Path Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-6">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex items-center justify-between gap-1.5 border-b border-rule px-2.5 py-2 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={onBackToExplorer}
-                className="inline-flex h-8.5 shrink-0 items-center gap-1.5 border border-rule bg-drawer px-2.5 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink"
+                aria-label="Back to folder"
+                title="Back"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 border border-rule bg-drawer px-2 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink sm:h-8.5 sm:px-2.5"
               >
                 <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
-                Back
+                <span className="hidden sm:inline">Back</span>
               </button>
 
-              <div className="flex h-8.5 min-w-0 flex-1 items-center overflow-x-auto border border-rule bg-drawer/65 px-3 font-mono text-[11px] whitespace-nowrap">
+              <div className="flex h-8 min-w-0 flex-1 items-center overflow-x-auto border border-rule bg-drawer/65 px-2.5 font-mono text-[10.5px] whitespace-nowrap sm:h-8.5 sm:px-3 sm:text-[11px]">
                 <nav aria-label="Item path" className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -866,23 +873,37 @@ export function ItemDetail({
                 type="button"
                 disabled={isSavingDraft || isUploading}
                 onClick={triggerSaveDraft}
-                className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[2px] bg-ink px-3 font-mono text-[10.5px] font-medium tracking-[0.08em] text-folio uppercase transition-colors hover:bg-[#2E2B26] disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[2px] bg-ink px-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-folio uppercase transition-colors hover:bg-[#2E2B26] disabled:cursor-not-allowed disabled:opacity-55 sm:h-8.5 sm:gap-1.5 sm:px-3 sm:text-[10.5px]"
               >
                 <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
                 <span>{isSavingDraft ? 'Saving...' : 'Save'}</span>
               </button>
             ) : (
-              <span className="hidden shrink-0 font-mono text-[10.5px] text-ink-muted tabular-nums sm:inline">
-                {item.updatedAt}
-              </span>
+              <>
+                <span className="hidden shrink-0 font-mono text-[10.5px] text-ink-muted tabular-nums sm:inline">
+                  {item.updatedAt}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Item options"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    openSheetMenuAt(rect.right, rect.bottom);
+                  }}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-rule bg-drawer text-ink-muted hover:border-ink hover:text-ink sm:hidden"
+                >
+                  <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                </button>
+              </>
             )}
           </div>
 
           {/* Archival Sheet Body */}
-          <div className="px-5 py-7 sm:px-9 md:py-10">
-            <div className="mx-auto max-w-[760px] space-y-6">
+          <div className="px-3.5 py-4 sm:px-9 sm:py-7 md:py-10">
+            <div className="mx-auto max-w-[760px] space-y-4 sm:space-y-6">
               {/* Inline Editable Title */}
-              <header className="border-b border-rule pb-4">
+              <header className="border-b border-rule pb-3 sm:pb-4">
                 <input
                   ref={titleInputRef}
                   type="text"
@@ -894,7 +915,7 @@ export function ItemDetail({
                   }}
                   placeholder="Title"
                   aria-label="Item title"
-                  className="w-full bg-transparent font-serif text-[30px] leading-tight font-medium tracking-[-0.01em] text-ink placeholder:text-ink-muted/60 focus:outline-none sm:text-[36px]"
+                  className="w-full bg-transparent font-serif text-[22px] leading-tight font-medium tracking-[-0.01em] text-ink placeholder:text-ink-muted/60 focus:outline-none sm:text-[32px] md:text-[36px]"
                 />
                 {draftError && (
                   <p role="alert" className="mt-2 font-mono text-[11px] text-sienna">
@@ -937,7 +958,7 @@ export function ItemDetail({
                   )}
                 </div>
               ) : grouped.length > 0 ? (
-                <div className="space-y-5">
+                <div className="space-y-3 sm:space-y-5">
                   {grouped.map((group, groupIndex) => {
                     if (group.type === 'fields') {
                       return (
@@ -951,7 +972,7 @@ export function ItemDetail({
                                 key={block.id}
                                 onSubmit={(e) => handleSaveEdit(e, block)}
                                 onContextMenu={(e) => e.stopPropagation()}
-                                className="space-y-3 bg-folio p-4"
+                                className="space-y-2.5 bg-folio p-3 sm:space-y-3 sm:p-4"
                               >
                                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[200px_1fr]">
                                   <input
@@ -1036,10 +1057,10 @@ export function ItemDetail({
                                 }`}
                               >
                                 {!block.secret && isSafeHttpUrl(block.value) ? (
-                                  <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                  <div className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5">
                                     <div className="min-w-0 flex-1">
                                       {block.label && (
-                                        <div className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+                                        <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
                                           {block.label}
                                         </div>
                                       )}
@@ -1047,7 +1068,7 @@ export function ItemDetail({
                                         href={block.value.trim()}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-1 inline-flex max-w-full items-center gap-1.5 break-all font-mono text-[13px] text-ink underline decoration-rule-strong underline-offset-4 hover:text-sienna hover:decoration-sienna"
+                                        className="mt-0.5 inline-flex max-w-full items-center gap-1.5 break-all font-mono text-[12.5px] text-ink underline decoration-rule-strong underline-offset-4 hover:text-sienna hover:decoration-sienna sm:mt-1 sm:text-[13px]"
                                       >
                                         <span>{block.value}</span>
                                         <ExternalLink
@@ -1056,8 +1077,20 @@ export function ItemDetail({
                                         />
                                       </a>
                                     </div>
-                                    <div className="shrink-0">
+                                    <div className="flex shrink-0 items-center justify-between gap-1.5 sm:justify-end">
                                       <CopyButton value={block.value} />
+                                      <button
+                                        type="button"
+                                        aria-label={`Options for ${block.label || 'link'}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const rect = e.currentTarget.getBoundingClientRect();
+                                          openBlockContextMenu(block, rect.right, rect.bottom);
+                                        }}
+                                        className="p-1 text-ink-muted hover:text-ink sm:hidden"
+                                      >
+                                        <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                                      </button>
                                     </div>
                                   </div>
                                 ) : (
@@ -1068,6 +1101,20 @@ export function ItemDetail({
                                     copyable
                                     monospace={
                                       Boolean(block.secret) || !block.value.includes(' ')
+                                    }
+                                    trailingAction={
+                                      <button
+                                        type="button"
+                                        aria-label={`Options for ${block.label || 'field'}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const rect = e.currentTarget.getBoundingClientRect();
+                                          openBlockContextMenu(block, rect.right, rect.bottom);
+                                        }}
+                                        className="p-1 text-ink-muted hover:text-ink sm:hidden"
+                                      >
+                                        <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                                      </button>
                                     }
                                   />
                                 )}
@@ -1133,19 +1180,33 @@ export function ItemDetail({
                             openBlockContextMenu(block, e.clientX, e.clientY);
                           }}
                           {...makeTouchHandlers((x, y) => openBlockContextMenu(block, x, y))}
-                          className={`border px-5 py-4 transition-colors ${
+                          className={`border px-3.5 py-3 transition-colors sm:px-5 sm:py-4 ${
                             contextMenu?.targetId === `block:${block.id}`
                               ? 'border-sienna bg-drawer/50 ring-1 ring-inset ring-sienna/35'
                               : 'border-rule bg-folio hover:border-rule-strong'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase">
+                            <span className="font-mono text-[9.5px] font-medium tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
                               {block.label || 'Text'}
                             </span>
-                            <CopyButton value={block.value} />
+                            <div className="flex items-center gap-1">
+                              <CopyButton value={block.value} />
+                              <button
+                                type="button"
+                                aria-label={`Options for ${block.label || 'text'}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  openBlockContextMenu(block, rect.right, rect.bottom);
+                                }}
+                                className="p-1 text-ink-muted hover:text-ink sm:hidden"
+                              >
+                                <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                              </button>
+                            </div>
                           </div>
-                          <div className="mt-2.5 whitespace-pre-wrap text-[14px] leading-[1.7] text-ink">
+                          <div className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-ink sm:mt-2.5 sm:text-[14px] sm:leading-[1.7]">
                             {block.value}
                           </div>
                         </div>
@@ -1193,7 +1254,7 @@ export function ItemDetail({
                             <img
                               src={decryptedUrl}
                               alt={block.value}
-                              className="mx-auto max-h-[360px] w-full object-contain"
+                              className="mx-auto max-h-[240px] w-full object-contain sm:max-h-[360px]"
                             />
                           </div>
                         )}
@@ -1203,7 +1264,7 @@ export function ItemDetail({
                             <video
                               src={decryptedUrl}
                               controls
-                              className="mx-auto max-h-[380px] w-full"
+                              className="mx-auto max-h-[240px] w-full sm:max-h-[380px]"
                             />
                           </div>
                         )}
@@ -1221,7 +1282,7 @@ export function ItemDetail({
                               alt={block.value}
                               loading="lazy"
                               referrerPolicy="no-referrer"
-                              className="mx-auto max-h-[360px] w-full object-contain"
+                              className="mx-auto max-h-[240px] w-full object-contain sm:max-h-[360px]"
                             />
                           </a>
                         )}
@@ -1232,39 +1293,39 @@ export function ItemDetail({
                               src={safeFileUrl}
                               controls
                               preload="metadata"
-                              className="mx-auto max-h-[380px] w-full"
+                              className="mx-auto max-h-[240px] w-full sm:max-h-[380px]"
                             />
                           </div>
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-                          <div className="flex min-w-0 flex-1 items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-rule-strong bg-folio text-ink">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3.5">
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-rule-strong bg-folio text-ink sm:h-9 sm:w-9">
                               <MediaIcon className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 {block.label && (
-                                  <span className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+                                  <span className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
                                     {block.label}
                                   </span>
                                 )}
                                 {isEncryptedFile ? (
-                                  <span className="inline-flex items-center gap-1 border border-sage/35 bg-sage/10 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] text-sage uppercase">
+                                  <span className="inline-flex items-center gap-1 border border-sage/35 bg-sage/10 px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.08em] text-sage uppercase sm:text-[9px] sm:tracking-[0.1em]">
                                     <Lock className="h-2.5 w-2.5" strokeWidth={1.8} />
                                     Encrypted
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center border border-sienna/35 bg-sienna-soft/55 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] text-sienna uppercase">
+                                  <span className="inline-flex items-center border border-sienna/35 bg-sienna-soft/55 px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.08em] text-sienna uppercase sm:text-[9px] sm:tracking-[0.1em]">
                                     Legacy · Unencrypted
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-0.5 truncate font-mono text-[13px] text-ink">
+                              <div className="mt-0.5 truncate font-mono text-[12.5px] text-ink sm:text-[13px]">
                                 {block.value}
                               </div>
                               {block.fileMeta && (
-                                <div className="mt-0.5 font-mono text-[10.5px] text-ink-muted">
+                                <div className="mt-0.5 font-mono text-[10px] text-ink-muted sm:text-[10.5px]">
                                   {block.fileMeta}
                                 </div>
                               )}
@@ -1279,7 +1340,7 @@ export function ItemDetail({
                                     type="button"
                                     disabled={Boolean(busyAction)}
                                     onClick={() => void handleToggleEncryptedPreview(block)}
-                                    className="inline-flex items-center gap-1 border border-rule bg-folio px-2.5 py-1 font-mono text-[10.5px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink disabled:opacity-55"
+                                    className="inline-flex items-center gap-1 border border-rule bg-folio px-2 py-1 font-mono text-[10px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink disabled:opacity-55 sm:px-2.5 sm:text-[10.5px]"
                                   >
                                     {decryptedUrl ? (
                                       <>
@@ -1300,7 +1361,7 @@ export function ItemDetail({
                                   type="button"
                                   disabled={Boolean(busyAction)}
                                   onClick={() => void handleDownloadEncryptedFile(block)}
-                                  className="inline-flex items-center gap-1 border border-rule-strong bg-folio px-2.5 py-1 font-mono text-[10.5px] tracking-[0.06em] text-ink uppercase transition-colors hover:border-ink disabled:opacity-55"
+                                  className="inline-flex items-center gap-1 border border-rule-strong bg-folio px-2 py-1 font-mono text-[10px] tracking-[0.06em] text-ink uppercase transition-colors hover:border-ink disabled:opacity-55 sm:px-2.5 sm:text-[10.5px]"
                                 >
                                   <Download className="h-3 w-3" strokeWidth={1.6} />
                                   <span>
@@ -1315,7 +1376,7 @@ export function ItemDetail({
                                     href={safeFileUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 border border-rule bg-folio px-2 py-1 font-mono text-[10.5px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink"
+                                    className="inline-flex items-center gap-1 border border-rule bg-folio px-2 py-1 font-mono text-[10px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink sm:text-[10.5px]"
                                   >
                                     Open
                                     <ExternalLink className="h-3 w-3" strokeWidth={1.6} />
@@ -1324,6 +1385,18 @@ export function ItemDetail({
                                 <CopyButton value={safeFileUrl ?? block.value} />
                               </>
                             )}
+                            <button
+                              type="button"
+                              aria-label={`Options for ${block.value}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                openBlockContextMenu(block, rect.right, rect.bottom);
+                              }}
+                              className="p-1 text-ink-muted hover:text-ink sm:hidden"
+                            >
+                              <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                            </button>
                           </div>
                         </div>
 
@@ -1352,8 +1425,8 @@ export function ItemDetail({
                   })}
                 </div>
               ) : (
-                <div className="border border-dashed border-rule-strong bg-drawer/30 px-6 py-10 text-center">
-                  <p className="text-[13.5px] text-ink-muted">
+                <div className="border border-dashed border-rule-strong bg-drawer/30 px-4 py-6 text-center sm:px-6 sm:py-10">
+                  <p className="text-[12.5px] text-ink-muted sm:text-[13.5px]">
                     Blank item — add any field, hidden secret, text, or file below.
                   </p>
                 </div>
@@ -1393,11 +1466,11 @@ export function ItemDetail({
               {/* Clean Add Bar */}
               {blocksReady &&
                 (!composerKind ? (
-                <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-5">
+                <div className="grid grid-cols-2 gap-1.5 border-t border-rule pt-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:pt-5">
                   <button
                     type="button"
                     onClick={() => openComposer('field', false)}
-                    className="inline-flex items-center gap-1.5 border border-rule-strong bg-drawer px-3 py-1.5 font-mono text-[10.5px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover"
+                    className="inline-flex h-8.5 items-center justify-center gap-1.5 border border-rule-strong bg-drawer px-2.5 font-mono text-[10px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover sm:h-auto sm:px-3 sm:py-1.5 sm:text-[10.5px]"
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Field
@@ -1405,7 +1478,7 @@ export function ItemDetail({
                   <button
                     type="button"
                     onClick={() => openComposer('field', true)}
-                    className="inline-flex items-center gap-1.5 border border-rule-strong bg-drawer px-3 py-1.5 font-mono text-[10.5px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover"
+                    className="inline-flex h-8.5 items-center justify-center gap-1.5 border border-rule-strong bg-drawer px-2.5 font-mono text-[10px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover sm:h-auto sm:px-3 sm:py-1.5 sm:text-[10.5px]"
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Secret
@@ -1413,7 +1486,7 @@ export function ItemDetail({
                   <button
                     type="button"
                     onClick={() => openComposer('text', false)}
-                    className="inline-flex items-center gap-1.5 border border-rule-strong bg-drawer px-3 py-1.5 font-mono text-[10.5px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover"
+                    className="inline-flex h-8.5 items-center justify-center gap-1.5 border border-rule-strong bg-drawer px-2.5 font-mono text-[10px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover sm:h-auto sm:px-3 sm:py-1.5 sm:text-[10.5px]"
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Text
@@ -1422,7 +1495,7 @@ export function ItemDetail({
                     type="button"
                     disabled={isUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 border border-rule-strong bg-drawer px-3 py-1.5 font-mono text-[10.5px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover disabled:opacity-60"
+                    className="inline-flex h-8.5 items-center justify-center gap-1.5 border border-rule-strong bg-drawer px-2.5 font-mono text-[10px] tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover disabled:opacity-60 sm:h-auto sm:px-3 sm:py-1.5 sm:text-[10.5px]"
                   >
                     <Paperclip className="h-3.5 w-3.5" strokeWidth={1.7} />
                     {isUploading && uploadStatus
@@ -1434,7 +1507,7 @@ export function ItemDetail({
                 <form
                   onSubmit={handleAddBlock}
                   onContextMenu={(e) => e.stopPropagation()}
-                  className="space-y-3 border border-rule-strong bg-drawer/75 p-4"
+                  className="space-y-2.5 border border-rule-strong bg-drawer/75 p-3 sm:space-y-3 sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-sienna uppercase">
@@ -1574,8 +1647,11 @@ export function ItemDetail({
           </div>
 
           {/* Quiet Archival Sheet Footer */}
-          <div className="flex items-center justify-between border-t border-rule bg-drawer/45 px-4 py-2 font-mono text-[10px] text-ink-muted sm:px-6">
-            <span>Right-click any entry or the sheet for options</span>
+          <div className="flex items-center justify-between border-t border-rule bg-drawer/45 px-3 py-1.5 font-mono text-[9.5px] text-ink-muted sm:px-6 sm:py-2 sm:text-[10px]">
+            <span>
+              <span className="sm:hidden">Tap ⋮ or hold an entry for options</span>
+              <span className="hidden sm:inline">Right-click any entry or the sheet for options</span>
+            </span>
             <span className="tabular-nums">
               {displayedEntryCount} {displayedEntryCount === 1 ? 'entry' : 'entries'}
             </span>

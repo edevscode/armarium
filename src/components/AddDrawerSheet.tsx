@@ -60,14 +60,14 @@ export function AddDrawerSheet({
       }}
     >
       <div className="animate-sheet flex h-full w-full max-w-[440px] flex-col border-l border-rule-strong bg-folio shadow-2xl">
-        <div className="flex items-center justify-between border-b border-rule-strong bg-drawer px-6 py-4">
+        <div className="flex items-center justify-between border-b border-rule-strong bg-drawer px-4 py-3 sm:px-6 sm:py-4">
           <div>
             <p className="font-mono text-[10px] tracking-[0.18em] text-sienna uppercase">
               Drawer {nextDrawerCode}
             </p>
             <h2
               id="add-drawer-title"
-              className="mt-0.5 font-serif text-[22px] font-medium text-ink"
+              className="mt-0.5 font-serif text-[20px] font-medium text-ink sm:text-[22px]"
             >
               New Drawer
             </h2>
@@ -83,7 +83,7 @@ export function AddDrawerSheet({
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6">
             <div>
               <label
                 htmlFor="drawer-name"
@@ -121,7 +121,7 @@ export function AddDrawerSheet({
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-rule-strong bg-drawer px-6 py-4">
+          <div className="flex items-center justify-between border-t border-rule-strong bg-drawer px-4 py-3 sm:px-6 sm:py-4">
             <span className="font-mono text-[10px] tracking-[0.12em] text-ink-muted uppercase">
               Drawer {nextDrawerCode}
             </span>

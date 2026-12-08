@@ -229,14 +229,14 @@ export function AuthPage({
     <div className="flex min-h-dvh flex-col bg-cabinet text-ink">
       {/* Top Architectural Masthead */}
       <header className="border-b border-rule-strong bg-folio">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 md:px-8">
-          <div className="flex items-center gap-2.5">
-            <ArmariumMark className="h-[20px] w-[20px] text-ink" />
-            <span className="text-[13px] font-semibold tracking-[0.22em] text-ink">
+        <div className="mx-auto flex h-12 max-w-[1440px] items-center justify-between px-3 sm:h-14 sm:px-4 md:px-8">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <ArmariumMark className="h-[18px] w-[18px] text-ink sm:h-[20px] sm:w-[20px]" />
+            <span className="text-[12px] font-semibold tracking-[0.16em] text-ink sm:text-[13px] sm:tracking-[0.22em]">
               ARMARIUM
             </span>
           </div>
-          <span className="font-mono text-[10px] tracking-[0.16em] text-ink-muted uppercase">
+          <span className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.16em]">
             Personal Digital Cabinet
           </span>
         </div>
@@ -299,7 +299,7 @@ export function AuthPage({
           aria-label={
             isRecovery ? 'Set new password' : mode === 'signin' ? 'Sign in' : 'Create account'
           }
-          className="flex flex-1 flex-col justify-between bg-folio px-5 py-8 sm:px-8 md:py-12 lg:px-14"
+          className="flex flex-1 flex-col justify-between bg-folio px-4 py-5 sm:px-8 sm:py-8 md:py-12 lg:px-14"
         >
           <div className="mx-auto my-auto w-full max-w-[400px] animate-folio">
             {/* Mode Switcher (hidden during password recovery) */}
@@ -340,20 +340,20 @@ export function AuthPage({
               </div>
             )}
 
-            <div className={isRecovery ? '' : 'mt-7'}>
+            <div className={isRecovery ? '' : 'mt-5 sm:mt-7'}>
               {isRecovery && (
                 <p className="font-mono text-[10px] font-medium tracking-[0.18em] text-sienna uppercase">
                   Password Recovery
                 </p>
               )}
-              <h2 className="mt-1 font-serif text-[28px] leading-tight font-medium tracking-[-0.01em] text-ink sm:text-[31px]">
+              <h2 className="mt-1 font-serif text-[24px] leading-tight font-medium tracking-[-0.01em] text-ink sm:text-[31px]">
                 {isRecovery
                   ? 'Set a new password'
                   : mode === 'signin'
                     ? 'Open your cabinet'
                     : 'Create your cabinet'}
               </h2>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-secondary">
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary sm:mt-1.5 sm:text-[13.5px]">
                 {isRecovery
                   ? `Choose a new password with at least ${MIN_PASSWORD_LENGTH} characters before entering your cabinet.`
                   : mode === 'signin'
@@ -365,12 +365,12 @@ export function AuthPage({
             {/* Google OAuth Button */}
             {!isRecovery && (
               <>
-                <div className="mt-6">
+                <div className="mt-4 sm:mt-6">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={handleGoogleAuth}
-                    className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[2px] border border-rule-strong bg-drawer px-4 text-[13.5px] font-medium text-ink transition-colors hover:border-ink hover:bg-drawer-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sienna focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex h-10 w-full items-center justify-center gap-2.5 rounded-[2px] border border-rule-strong bg-drawer px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink hover:bg-drawer-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sienna focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:text-[13.5px]"
                   >
                     <GoogleGlyph className="h-[17px] w-[17px] shrink-0" />
                     <span>
@@ -383,7 +383,7 @@ export function AuthPage({
                   </button>
                 </div>
 
-                <div className="my-6 flex items-center gap-3">
+                <div className="my-4 flex items-center gap-3 sm:my-6">
                   <div className="h-px flex-1 bg-rule" />
                   <span className="font-mono text-[10px] tracking-[0.16em] text-ink-muted uppercase">
                     Or with email
@@ -393,7 +393,7 @@ export function AuthPage({
               </>
             )}
 
-            {isRecovery && <div className="mt-6" />}
+            {isRecovery && <div className="mt-4 sm:mt-6" />}
 
             {error && (
               <div
@@ -410,7 +410,7 @@ export function AuthPage({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4" noValidate>
               {mode === 'signup' && (
                 <div>
                   <label htmlFor="auth-name" className={labelClass}>
@@ -576,7 +576,7 @@ export function AuthPage({
             )}
           </div>
 
-          <div className="mx-auto mt-10 flex w-full max-w-[400px] items-center justify-between border-t border-rule pt-4 font-mono text-[10px] tracking-[0.12em] text-ink-muted uppercase">
+          <div className="mx-auto mt-6 flex w-full max-w-[400px] items-center justify-between border-t border-rule pt-3 font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:mt-10 sm:pt-4 sm:text-[10px]">
             <span>ARMARIUM</span>
             <span>PROTECTED BY SUPABASE AUTH</span>
           </div>

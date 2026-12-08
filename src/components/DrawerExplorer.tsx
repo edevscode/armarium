@@ -8,6 +8,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  MoreVertical,
   X,
 } from 'lucide-react';
 import type {
@@ -320,16 +321,17 @@ export function DrawerExplorer({
       className="animate-folio flex-1 overflow-y-auto bg-cabinet"
       onContextMenu={openBackgroundContextMenu}
     >
-      <div className="mx-auto max-w-[1220px] px-4 py-5 sm:px-6 md:py-7">
+      <div className="mx-auto max-w-[1220px] px-2.5 py-2.5 sm:px-6 sm:py-5 md:py-7">
         <div className="border border-rule-strong bg-folio">
           {/* Explorer Address & Action Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex flex-col gap-2 border-b border-rule px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={onBackToCabinet}
                 title="Back to Cabinet"
-                className="inline-flex h-8.5 shrink-0 items-center gap-1.5 border border-rule bg-drawer px-2.5 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink"
+                aria-label="Back to Cabinet"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 border border-rule bg-drawer px-2 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink sm:h-8.5 sm:px-2.5"
               >
                 <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
                 <span className="hidden sm:inline">Cabinet</span>
@@ -341,7 +343,7 @@ export function DrawerExplorer({
                   onClick={handleGoUp}
                   title="Up one folder"
                   aria-label="Up one folder"
-                  className="inline-flex h-8.5 shrink-0 items-center gap-1 border border-rule bg-drawer px-2.5 font-mono text-[10.5px] tracking-[0.08em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 border border-rule bg-drawer px-2 font-mono text-[10.5px] tracking-[0.08em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink sm:h-8.5 sm:px-2.5"
                 >
                   <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.7} />
                   <span className="hidden sm:inline">Up</span>
@@ -349,7 +351,7 @@ export function DrawerExplorer({
               )}
 
               {/* Address Path Bar */}
-              <div className="flex h-8.5 min-w-0 flex-1 items-center overflow-x-auto border border-rule bg-drawer/65 px-3 font-mono text-[11px] whitespace-nowrap">
+              <div className="flex h-8 min-w-0 flex-1 items-center overflow-x-auto border border-rule bg-drawer/65 px-2.5 font-mono text-[10.5px] whitespace-nowrap sm:h-8.5 sm:px-3 sm:text-[11px]">
                 {isSearching ? (
                   <div className="flex w-full items-center justify-between gap-3">
                     <span className="truncate text-ink-secondary">
@@ -412,14 +414,14 @@ export function DrawerExplorer({
             </div>
 
             {!isSearching && drawer && (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:items-center sm:gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setIsCreatingFolder(true);
                     setNewFolderName('');
                   }}
-                  className="inline-flex h-8.5 items-center gap-1.5 border border-rule-strong bg-drawer px-3 font-mono text-[10.5px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover"
+                  className="inline-flex h-8 items-center justify-center gap-1.5 border border-rule-strong bg-drawer px-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:border-ink hover:bg-drawer-hover sm:h-8.5 sm:px-3 sm:text-[10.5px]"
                 >
                   <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.7} />
                   New Folder
@@ -427,7 +429,7 @@ export function DrawerExplorer({
                 <button
                   type="button"
                   onClick={onCreateBlankItemHere}
-                  className="inline-flex h-8.5 items-center gap-1.5 rounded-[2px] bg-ink px-3 font-mono text-[10.5px] font-medium tracking-[0.08em] text-folio uppercase transition-colors hover:bg-[#2E2B26]"
+                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[2px] bg-ink px-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-folio uppercase transition-colors hover:bg-[#2E2B26] sm:h-8.5 sm:px-3 sm:text-[10.5px]"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" strokeWidth={1.7} />
                   New Item
@@ -438,9 +440,9 @@ export function DrawerExplorer({
 
           {/* Active Clipboard Bar (only shown while an item or folder is cut/copied) */}
           {clipboard && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sienna-soft/55 px-4 py-2 font-mono text-[11px] sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sienna-soft/55 px-3 py-1.5 font-mono text-[10.5px] sm:px-6 sm:py-2 sm:text-[11px]">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="border border-sienna/40 bg-folio px-1.5 py-0.5 text-[9.5px] font-medium tracking-[0.12em] text-sienna uppercase">
+                <span className="border border-sienna/40 bg-folio px-1.5 py-0.5 text-[9px] font-medium tracking-[0.12em] text-sienna uppercase sm:text-[9.5px]">
                   {clipboard.mode}
                 </span>
                 <span className="truncate text-ink">{clipboard.label}</span>
@@ -467,9 +469,9 @@ export function DrawerExplorer({
           )}
 
           {/* Current Location Heading */}
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule bg-folio px-4 py-4 sm:px-6">
-            <div>
-              <h1 className="font-serif text-[26px] leading-tight font-medium tracking-[-0.01em] text-ink sm:text-[30px]">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule bg-folio px-3 py-2.5 sm:px-6 sm:py-4">
+            <div className="min-w-0">
+              <h1 className="truncate font-serif text-[20px] leading-tight font-medium tracking-[-0.01em] text-ink sm:text-[30px]">
                 {isSearching
                   ? 'Search Results'
                   : currentFolder
@@ -479,11 +481,13 @@ export function DrawerExplorer({
                       : 'Cabinet'}
               </h1>
               {!isSearching && !currentFolder && drawer?.subtitle && (
-                <p className="mt-0.5 text-[13px] text-ink-muted">{drawer.subtitle}</p>
+                <p className="mt-0.5 truncate text-[12px] text-ink-muted sm:text-[13px]">
+                  {drawer.subtitle}
+                </p>
               )}
             </div>
 
-            <span className="font-mono text-[10.5px] tracking-[0.12em] text-ink-muted uppercase tabular-nums">
+            <span className="shrink-0 font-mono text-[9.5px] tracking-[0.1em] text-ink-muted uppercase tabular-nums sm:text-[10.5px] sm:tracking-[0.12em]">
               {displayFolders.length} {displayFolders.length === 1 ? 'Folder' : 'Folders'} ·{' '}
               {displayItems.length} {displayItems.length === 1 ? 'Item' : 'Items'}
             </span>
@@ -591,17 +595,15 @@ export function DrawerExplorer({
               }
 
               return (
-                <button
+                <div
                   key={folder.id}
-                  type="button"
-                  onClick={() => onOpenFolder(folder.drawerId, folder.id)}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     openFolderContextMenu(folder, e.clientX, e.clientY);
                   }}
                   {...makeTouchHandlers((x, y) => openFolderContextMenu(folder, x, y))}
-                  className={`group grid w-full grid-cols-[minmax(0,1fr)] items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-drawer/65 focus:bg-drawer/65 focus:outline-none sm:grid-cols-[minmax(0,1fr)_96px_200px_110px] sm:px-6 ${
+                  className={`flex items-stretch transition-colors hover:bg-drawer/65 ${
                     isContextActive
                       ? 'bg-drawer ring-1 ring-inset ring-sienna/45'
                       : isCut
@@ -609,33 +611,52 @@ export function DrawerExplorer({
                         : 'bg-folio'
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Folder
-                      className="h-4 w-4 shrink-0 text-sienna transition-transform group-hover:scale-105"
-                      strokeWidth={1.7}
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-medium text-ink group-hover:text-sienna">
-                        {folder.name}
-                      </span>
-                      <span className="mt-0.5 block truncate font-mono text-[10.5px] text-ink-muted sm:hidden">
-                        Folder · {infoText}
+                  <button
+                    type="button"
+                    onClick={() => onOpenFolder(folder.drawerId, folder.id)}
+                    className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center gap-3 px-3 py-2 text-left focus:bg-drawer/65 focus:outline-none sm:grid-cols-[minmax(0,1fr)_96px_200px_110px] sm:gap-4 sm:px-6 sm:py-3"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                      <Folder
+                        className="h-4 w-4 shrink-0 text-sienna transition-transform group-hover:scale-105"
+                        strokeWidth={1.7}
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px] font-medium text-ink group-hover:text-sienna sm:text-[14px]">
+                          {folder.name}
+                        </span>
+                        <span className="block truncate font-mono text-[10px] text-ink-muted sm:hidden">
+                          {infoText}
+                        </span>
                       </span>
                     </span>
-                  </span>
 
-                  <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
-                    Folder
-                  </span>
+                    <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
+                      Folder
+                    </span>
 
-                  <span className="hidden truncate font-mono text-[11px] text-ink-secondary tabular-nums sm:inline">
-                    {infoText}
-                  </span>
+                    <span className="hidden truncate font-mono text-[11px] text-ink-secondary tabular-nums sm:inline">
+                      {infoText}
+                    </span>
 
-                  <span className="hidden text-right font-mono text-[11px] text-ink-muted tabular-nums sm:inline">
-                    {folder.updatedAt}
-                  </span>
-                </button>
+                    <span className="hidden text-right font-mono text-[11px] text-ink-muted tabular-nums sm:inline">
+                      {folder.updatedAt}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`Options for folder ${folder.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      openFolderContextMenu(folder, rect.right, rect.bottom);
+                    }}
+                    className="flex shrink-0 items-center px-2.5 text-ink-muted hover:text-ink sm:hidden"
+                  >
+                    <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  </button>
+                </div>
               );
             })}
 
@@ -693,17 +714,15 @@ export function DrawerExplorer({
               }
 
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  onClick={() => onOpenItem(item)}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     openItemContextMenu(item, e.clientX, e.clientY);
                   }}
                   {...makeTouchHandlers((x, y) => openItemContextMenu(item, x, y))}
-                  className={`group grid w-full grid-cols-[minmax(0,1fr)] items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-drawer/65 focus:bg-drawer/65 focus:outline-none sm:grid-cols-[minmax(0,1fr)_96px_200px_110px] sm:px-6 ${
+                  className={`flex items-stretch transition-colors hover:bg-drawer/65 ${
                     isContextActive
                       ? 'bg-drawer ring-1 ring-inset ring-sienna/45'
                       : isCut
@@ -711,46 +730,65 @@ export function DrawerExplorer({
                         : 'bg-folio'
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <FileText
-                      className="h-4 w-4 shrink-0 text-ink-secondary group-hover:text-ink"
-                      strokeWidth={1.55}
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] text-ink group-hover:text-sienna">
-                        {item.title || 'Untitled'}
-                      </span>
-                      <span className="mt-0.5 block truncate font-mono text-[10.5px] text-ink-muted sm:hidden">
-                        Item · {infoText}
+                  <button
+                    type="button"
+                    onClick={() => onOpenItem(item)}
+                    className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center gap-3 px-3 py-2 text-left focus:bg-drawer/65 focus:outline-none sm:grid-cols-[minmax(0,1fr)_96px_200px_110px] sm:gap-4 sm:px-6 sm:py-3"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                      <FileText
+                        className="h-4 w-4 shrink-0 text-ink-secondary group-hover:text-ink"
+                        strokeWidth={1.55}
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px] text-ink group-hover:text-sienna sm:text-[14px]">
+                          {item.title || 'Untitled'}
+                        </span>
+                        <span className="block truncate font-mono text-[10px] text-ink-muted sm:hidden">
+                          {infoText}
+                        </span>
                       </span>
                     </span>
-                  </span>
 
-                  <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
-                    Item
-                  </span>
+                    <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
+                      Item
+                    </span>
 
-                  <span className="hidden truncate font-mono text-[11px] text-ink-secondary tabular-nums sm:inline">
-                    {infoText}
-                  </span>
+                    <span className="hidden truncate font-mono text-[11px] text-ink-secondary tabular-nums sm:inline">
+                      {infoText}
+                    </span>
 
-                  <span className="hidden text-right font-mono text-[11px] text-ink-muted tabular-nums sm:inline">
-                    {item.updatedAt}
-                  </span>
-                </button>
+                    <span className="hidden text-right font-mono text-[11px] text-ink-muted tabular-nums sm:inline">
+                      {item.updatedAt}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`Options for ${item.title || 'Untitled'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      openItemContextMenu(item, rect.right, rect.bottom);
+                    }}
+                    className="flex shrink-0 items-center px-2.5 text-ink-muted hover:text-ink sm:hidden"
+                  >
+                    <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  </button>
+                </div>
               );
             })}
 
             {/* Empty State */}
             {isEmpty && (
-              <div className="px-6 py-16 text-center">
-                <p className="font-serif text-[20px] text-ink">
+              <div className="px-4 py-10 text-center sm:px-6 sm:py-16">
+                <p className="font-serif text-[18px] text-ink sm:text-[20px]">
                   {isSearching ? 'No matching folders or items' : 'Empty'}
                 </p>
-                <p className="mt-1.5 text-[13px] text-ink-muted">
+                <p className="mt-1 text-[12.5px] text-ink-muted sm:mt-1.5 sm:text-[13px]">
                   {isSearching
                     ? `Nothing matched "${searchQuery.trim()}".`
-                    : 'Right-click anywhere or use the toolbar to create a folder or item.'}
+                    : 'Use the toolbar above to create a folder or item.'}
                 </p>
 
                 {isSearching ? (
@@ -787,8 +825,13 @@ export function DrawerExplorer({
 
           {/* Quiet Explorer Status Footer */}
           {!isSearching && (
-            <div className="flex items-center justify-between border-t border-rule bg-drawer/45 px-4 py-2 font-mono text-[10px] text-ink-muted sm:px-6">
-              <span>Right-click any row or empty space for options</span>
+            <div className="flex items-center justify-between border-t border-rule bg-drawer/45 px-3 py-1.5 font-mono text-[9.5px] text-ink-muted sm:px-6 sm:py-2 sm:text-[10px]">
+              <span>
+                <span className="sm:hidden">Tap ⋮ or hold a row for options</span>
+                <span className="hidden sm:inline">
+                  Right-click any row or empty space for options
+                </span>
+              </span>
               <span className="tabular-nums">
                 {displayFolders.length + displayItems.length}{' '}
                 {displayFolders.length + displayItems.length === 1 ? 'object' : 'objects'}

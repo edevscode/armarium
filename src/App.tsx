@@ -1882,7 +1882,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-sienna/45 bg-sienna-soft px-4 py-2 text-[12.5px] text-sienna md:px-6"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-sienna/45 bg-sienna-soft px-3 py-1.5 text-[11.5px] text-sienna sm:gap-3 sm:px-4 sm:py-2 sm:text-[12.5px] md:px-6"
         >
           <div className="flex min-w-0 items-center gap-2">
             <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
@@ -1921,7 +1921,7 @@ export default function App() {
 
       {/* Quiet Vault Migration Banner (shown while v0 or v1 rows remain) */}
       {!cabinetLoading && hasPendingMigration && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule-strong bg-drawer/85 px-4 py-2 text-[12.5px] text-ink-secondary md:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule-strong bg-drawer/85 px-3 py-1.5 text-[11.5px] text-ink-secondary sm:gap-3 sm:px-4 sm:py-2 sm:text-[12.5px] md:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sienna" strokeWidth={1.7} />
             <span className="min-w-0 break-words">
@@ -1944,7 +1944,7 @@ export default function App() {
       {syncError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-sienna/40 bg-sienna-soft px-4 py-2 text-[12.5px] text-sienna md:px-6"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-sienna/40 bg-sienna-soft px-3 py-1.5 text-[11.5px] text-sienna sm:gap-3 sm:px-4 sm:py-2 sm:text-[12.5px] md:px-6"
         >
           <span className="min-w-0 flex-1 break-words">{syncError}</span>
           <div className="flex shrink-0 items-center gap-3">
