@@ -863,8 +863,8 @@ export default function App() {
   });
 
   // Update per-device session & auto-lock settings
-  const handleUpdateVaultSettings = async (next: VaultDeviceSettings) => {
-    if (!user) return;
+  const handleUpdateVaultSettings = async (next: VaultDeviceSettings): Promise<boolean> => {
+    if (!user) return false;
     setSettingsError(null);
     const clean = saveVaultSettings(user.id, next);
     setVaultSettings(clean);
@@ -883,11 +883,14 @@ export default function App() {
           setSettingsError(
             'This browser mode does not allow keeping your vault unlocked across sessions.'
           );
+          return false;
         }
       }
+      return true;
     } else {
       await clearPersistedDeviceVault(user.id);
       setDeviceKeyPersisted(false);
+      return true;
     }
   };
 
@@ -2310,7 +2313,7 @@ export default function App() {
         storageSupported={deviceKeySupported}
         deviceKeyPersisted={deviceKeyPersisted}
         error={settingsError}
-        onUpdateSettings={(next) => void handleUpdateVaultSettings(next)}
+        onUpdateSettings={(next) => handleUpdateVaultSettings(next)}
         onLockNow={() => void handleLockVault('manual')}
         onSignOut={() => void handleSignOut()}
         onClose={() => setIsSettingsOpen(false)}
