@@ -374,7 +374,7 @@ export function VaultSettingsModal({
               className="inline-flex h-8.5 items-center gap-1.5 rounded-[2px] bg-ink px-3.5 font-mono text-[10.5px] font-medium tracking-[0.08em] text-folio uppercase transition-colors hover:bg-[#2E2B26] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Check className="h-3.5 w-3.5" strokeWidth={1.9} />
-              <span>{isApplying ? 'Applying...' : 'Apply'}</span>
+              <span>{isApplying ? 'Applying...' : isDirty ? 'Apply' : 'Applied'}</span>
             </button>
           </div>
         </div>
