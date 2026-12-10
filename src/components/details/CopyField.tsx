@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Copy, Eye, EyeOff } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Lock } from 'lucide-react';
 
 const SECRET_AUTO_HIDE_MS = 15_000;
 const CLIPBOARD_CLEAR_MS = 30_000;
@@ -230,6 +230,107 @@ export function SecretFieldRow({
         {trailingAction}
       </div>
     </div>
+  );
+}
+
+interface SecretTextBlockProps {
+  label: string;
+  value: string;
+  sensitive?: boolean;
+  trailingAction?: ReactNode;
+}
+
+export function SecretTextBlock({
+  label,
+  value,
+  sensitive = false,
+  trailingAction,
+}: SecretTextBlockProps) {
+  const [revealed, setRevealed] = useState(false);
+
+  // Auto-hide revealed secret text after 15s and immediately when tab loses visibility
+  useEffect(() => {
+    if (!sensitive || !revealed) return;
+
+    const timer = window.setTimeout(() => {
+      setRevealed(false);
+    }, SECRET_AUTO_HIDE_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setRevealed(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [sensitive, revealed]);
+
+  useEffect(() => {
+    setRevealed(false);
+  }, [value]);
+
+  const isMasked = sensitive && !revealed;
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-mono text-[9.5px] font-medium tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
+            {label || 'Text'}
+          </span>
+          {sensitive && (
+            <span className="inline-flex shrink-0 items-center gap-1 border border-rule-strong bg-drawer px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.08em] text-ink-secondary uppercase sm:text-[9px]">
+              <Lock className="h-2.5 w-2.5" strokeWidth={1.7} />
+              Hidden
+            </span>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {sensitive && (
+            <button
+              type="button"
+              onClick={() => setRevealed((prev) => !prev)}
+              className="inline-flex items-center gap-1 border border-rule bg-folio px-2 py-1 font-mono text-[10px] tracking-[0.06em] text-ink-secondary uppercase transition-colors hover:border-ink hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-sienna sm:gap-1.5 sm:text-[10.5px]"
+            >
+              {revealed ? (
+                <>
+                  <EyeOff className="h-3 w-3" strokeWidth={1.6} />
+                  Hide
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3 w-3" strokeWidth={1.6} />
+                  Reveal
+                </>
+              )}
+            </button>
+          )}
+          <CopyButton value={value} sensitive={sensitive} />
+          {trailingAction}
+        </div>
+      </div>
+
+      {isMasked ? (
+        <div className="mt-2 select-none font-mono text-[12.5px] tracking-[0.12em] text-ink-secondary sm:mt-2.5 sm:text-[13.5px]">
+          {maskSecret()}
+        </div>
+      ) : (
+        <div
+          className={`mt-2 whitespace-pre-wrap break-words text-ink sm:mt-2.5 ${
+            sensitive
+              ? 'font-mono text-[12px] leading-[1.6] sm:text-[12.5px]'
+              : 'text-[13px] leading-[1.6] sm:text-[14px] sm:leading-[1.7]'
+          }`}
+        >
+          {value}
+        </div>
+      )}
+    </>
   );
 }
 

@@ -34,7 +34,7 @@ import type {
 } from '../types/armarium';
 import type { CloudinaryUploadResult } from '../lib/cloudinaryService';
 import { generateStrongSecret } from '../lib/passphraseGenerator';
-import { CopyButton, SecretFieldRow, copyToClipboard } from './details/CopyField';
+import { CopyButton, SecretFieldRow, SecretTextBlock, copyToClipboard } from './details/CopyField';
 import { ContextMenu, type ContextMenuItem, type ContextMenuState } from './ContextMenu';
 import { useConfirm } from './ConfirmDialog';
 
@@ -237,7 +237,9 @@ export function ItemDetail({
   useEffect(() => {
     const anyRevealed =
       (Boolean(editingBlockId) && editSecret && editRevealSecret) ||
-      (composerKind === 'field' && composerSecret && composerRevealSecret);
+      ((composerKind === 'field' || composerKind === 'text') &&
+        composerSecret &&
+        composerRevealSecret);
     if (!anyRevealed) return;
 
     const hideAll = () => {
@@ -320,7 +322,7 @@ export function ItemDetail({
       kind: composerKind,
       label: cleanLabel,
       value: cleanValue,
-      secret: composerKind === 'field' ? composerSecret : undefined,
+      secret: composerKind === 'field' || composerKind === 'text' ? composerSecret : undefined,
     };
 
     const current = latestItemRef.current;
@@ -445,7 +447,7 @@ export function ItemDetail({
               ...b,
               label: editLabel.trim(),
               value: cleanValue,
-              secret: b.kind === 'field' ? editSecret : undefined,
+              secret: b.kind === 'field' || b.kind === 'text' ? editSecret : undefined,
             }
           : b
       ),
@@ -662,10 +664,14 @@ export function ItemDetail({
       });
     }
 
-    if (block.kind === 'field') {
+    if (block.kind === 'field' || block.kind === 'text') {
       items.push({
         id: 'toggle-secret',
-        label: block.secret ? 'Show as Plain Field' : 'Hide as Secret',
+        label: block.secret
+          ? block.kind === 'text'
+            ? 'Show as Plain Text'
+            : 'Show as Plain Field'
+          : 'Hide as Secret',
         onSelect: () => handleToggleSecret(block),
       });
     }
@@ -1129,12 +1135,13 @@ export function ItemDetail({
 
                     if (block.kind === 'text') {
                       if (editingBlockId === block.id) {
+                        const isMaskedEdit = editSecret && !editRevealSecret;
                         return (
                           <form
                             key={block.id}
                             onSubmit={(e) => handleSaveEdit(e, block)}
                             onContextMenu={(e) => e.stopPropagation()}
-                            className="space-y-2.5 border border-rule-strong bg-drawer/50 p-4"
+                            className="space-y-2.5 border border-rule-strong bg-drawer/50 p-3 sm:p-4"
                           >
                             <input
                               type="text"
@@ -1143,29 +1150,75 @@ export function ItemDetail({
                               placeholder="Label (optional)"
                               className="h-9 w-full rounded-[2px] border border-rule bg-folio px-2.5 text-[13px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                             />
-                            <textarea
-                              rows={5}
-                              required
-                              autoFocus
-                              value={editValue}
-                              onChange={(e) => setEditValue(e.target.value)}
-                              placeholder="Write anything..."
-                              className="w-full rounded-[2px] border border-rule bg-folio px-3 py-2.5 text-[13.5px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-                            />
-                            <div className="flex justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={closeEditingBlock}
-                                className="border border-rule bg-folio px-2.5 py-1 font-mono text-[10px] uppercase text-ink-secondary hover:border-ink"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="submit"
-                                className="rounded-[2px] bg-ink px-3 py-1 font-mono text-[10px] uppercase text-folio"
-                              >
-                                Save
-                              </button>
+                            {isMaskedEdit ? (
+                              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-rule bg-folio px-3 py-3">
+                                <span className="select-none font-mono text-[12.5px] tracking-[0.12em] text-ink-secondary">
+                                  ••••••••••••
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditRevealSecret(true)}
+                                  className="inline-flex items-center gap-1 border border-rule-strong bg-drawer px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-ink uppercase hover:border-ink"
+                                >
+                                  <Eye className="h-3 w-3" strokeWidth={1.6} />
+                                  <span>Reveal to Edit</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {editSecret && (
+                                  <div className="flex justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditRevealSecret(false)}
+                                      className="inline-flex items-center gap-1 font-mono text-[10px] tracking-[0.06em] text-ink-muted uppercase hover:text-ink"
+                                    >
+                                      <EyeOff className="h-3 w-3" strokeWidth={1.6} />
+                                      <span>Hide Content</span>
+                                    </button>
+                                  </div>
+                                )}
+                                <textarea
+                                  rows={5}
+                                  required
+                                  autoFocus
+                                  value={editValue}
+                                  onChange={(e) => setEditValue(e.target.value)}
+                                  placeholder="Write anything..."
+                                  className={`w-full rounded-[2px] border border-rule bg-folio px-3 py-2.5 leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none ${
+                                    editSecret ? 'font-mono text-[12.5px]' : 'text-[13.5px]'
+                                  }`}
+                                />
+                              </div>
+                            )}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="inline-flex items-center gap-2 text-[12px] text-ink-secondary">
+                                <input
+                                  type="checkbox"
+                                  checked={editSecret}
+                                  onChange={(e) => {
+                                    setEditSecret(e.target.checked);
+                                    setEditRevealSecret(false);
+                                  }}
+                                  className="h-3.5 w-3.5 accent-ink"
+                                />
+                                Hide value
+                              </label>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={closeEditingBlock}
+                                  className="border border-rule bg-folio px-2.5 py-1 font-mono text-[10px] uppercase text-ink-secondary hover:border-ink"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  className="rounded-[2px] bg-ink px-3 py-1 font-mono text-[10px] uppercase text-folio"
+                                >
+                                  Save
+                                </button>
+                              </div>
                             </div>
                           </form>
                         );
@@ -1186,12 +1239,11 @@ export function ItemDetail({
                               : 'border-rule bg-folio hover:border-rule-strong'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[9.5px] font-medium tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
-                              {block.label || 'Text'}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              <CopyButton value={block.value} />
+                          <SecretTextBlock
+                            label={block.label}
+                            value={block.value}
+                            sensitive={Boolean(block.secret)}
+                            trailingAction={
                               <button
                                 type="button"
                                 aria-label={`Options for ${block.label || 'text'}`}
@@ -1204,11 +1256,8 @@ export function ItemDetail({
                               >
                                 <MoreVertical className="h-3.5 w-3.5" strokeWidth={1.7} />
                               </button>
-                            </div>
-                          </div>
-                          <div className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-ink sm:mt-2.5 sm:text-[14px] sm:leading-[1.7]">
-                            {block.value}
-                          </div>
+                            }
+                          />
                         </div>
                       );
                     }
@@ -1515,7 +1564,9 @@ export function ItemDetail({
                         ? composerSecret
                           ? 'New Secret'
                           : 'New Field'
-                        : 'New Text'}
+                        : composerSecret
+                          ? 'New Hidden Text'
+                          : 'New Text'}
                     </span>
                     <div className="flex items-center gap-3">
                       {composerKind === 'field' && composerSecret && (
@@ -1621,23 +1672,37 @@ export function ItemDetail({
                         autoFocus
                         value={draftValue}
                         onChange={(e) => setDraftValue(e.target.value)}
-                        placeholder="Write anything..."
-                        className="w-full rounded-[2px] border border-rule bg-folio px-3 py-2.5 text-[13.5px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                        placeholder={composerSecret ? 'Paste .env, key, or hidden notes...' : 'Write anything...'}
+                        className={`w-full rounded-[2px] border border-rule bg-folio px-3 py-2.5 leading-relaxed text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-ink focus:outline-none ${
+                          composerSecret ? 'font-mono text-[12.5px]' : 'text-[13.5px]'
+                        }`}
                       />
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={closeComposer}
-                          className="border border-rule bg-folio px-3 py-1.5 font-mono text-[10.5px] uppercase text-ink-secondary hover:border-ink"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="rounded-[2px] bg-ink px-3.5 py-1.5 font-mono text-[10.5px] uppercase text-folio hover:bg-[#2E2B26]"
-                        >
-                          Add
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <label className="inline-flex items-center gap-2 text-[12px] text-ink-secondary">
+                          <input
+                            type="checkbox"
+                            checked={composerSecret}
+                            onChange={(e) => setComposerSecret(e.target.checked)}
+                            className="h-3.5 w-3.5 accent-ink"
+                          />
+                          Hide value
+                        </label>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={closeComposer}
+                            className="border border-rule bg-folio px-3 py-1.5 font-mono text-[10.5px] uppercase text-ink-secondary hover:border-ink"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="rounded-[2px] bg-ink px-3.5 py-1.5 font-mono text-[10.5px] uppercase text-folio hover:bg-[#2E2B26]"
+                          >
+                            Add
+                          </button>
+                        </div>
                       </div>
                     </>
                   )}
