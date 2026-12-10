@@ -191,12 +191,12 @@ export function SecretFieldRow({
 
   return (
     <div className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5">
-      <div className="min-w-0 flex-1">
-        <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
+      <div className="w-full min-w-0 sm:flex-1">
+        <div className="wrap-anywhere font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
           {label}
         </div>
         <div
-          className={`mt-0.5 break-all text-[12.5px] leading-snug text-ink sm:mt-1 sm:text-[13.5px] ${
+          className={`mt-0.5 wrap-anywhere text-[12.5px] leading-snug text-ink sm:mt-1 sm:text-[13.5px] ${
             monospace ? 'font-mono' : 'font-sans'
           } ${sensitive && !revealed ? 'tracking-[0.12em] text-ink-secondary select-none' : ''}`}
         >
@@ -204,7 +204,7 @@ export function SecretFieldRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-1.5 sm:justify-end">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 sm:justify-end">
         <div className="flex items-center gap-1.5">
           {sensitive && (
             <button
@@ -277,7 +277,7 @@ export function SecretTextBlock({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate font-mono text-[9.5px] font-medium tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
             {label || 'Text'}
@@ -321,7 +321,7 @@ export function SecretTextBlock({
         </div>
       ) : (
         <div
-          className={`mt-2 whitespace-pre-wrap break-words text-ink sm:mt-2.5 ${
+          className={`mt-2 min-w-0 max-w-full whitespace-pre-wrap wrap-anywhere [tab-size:4] text-ink sm:mt-2.5 ${
             sensitive
               ? 'font-mono text-[12px] leading-[1.6] sm:text-[12.5px]'
               : 'text-[13px] leading-[1.6] sm:text-[14px] sm:leading-[1.7]'
@@ -355,10 +355,12 @@ export function SpecCell({
         : 'text-ink';
 
   return (
-    <div className="px-4 py-3">
-      <div className="font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">{label}</div>
+    <div className="min-w-0 px-4 py-3">
+      <div className="wrap-anywhere font-mono text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+        {label}
+      </div>
       <div
-        className={`mt-1 break-words text-[13px] leading-snug ${
+        className={`mt-1 wrap-anywhere text-[13px] leading-snug ${
           monospace ? 'font-mono' : 'font-sans'
         } ${accentClass}`}
       >

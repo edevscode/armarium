@@ -154,14 +154,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
                 <h2
                   id="armarium-confirm-title"
-                  className="mt-1.5 font-serif text-[19px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[23px]"
+                  className="mt-1.5 wrap-anywhere font-serif text-[19px] leading-snug font-medium tracking-[-0.01em] text-ink sm:mt-2 sm:text-[23px]"
                 >
                   {pending.options.title}
                 </h2>
 
                 <p
                   id="armarium-confirm-desc"
-                  className="mt-2 text-[13px] leading-relaxed text-ink-secondary sm:mt-2.5 sm:text-[13.5px]"
+                  className="mt-2 wrap-anywhere text-[13px] leading-relaxed text-ink-secondary sm:mt-2.5 sm:text-[13.5px]"
                 >
                   {pending.options.description}
                 </p>

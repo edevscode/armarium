@@ -819,7 +819,7 @@ export function ItemDetail({
       onContextMenu={openSheetContextMenu}
     >
       <div className="mx-auto max-w-[960px] px-2.5 py-2.5 sm:px-6 sm:py-5 md:py-7">
-        <div className="border border-rule-strong bg-folio">
+        <div className="overflow-hidden border border-rule-strong bg-folio">
           {/* Clean Explorer Path Bar */}
           <div className="flex items-center justify-between gap-1.5 border-b border-rule px-2.5 py-2 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-3">
             <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
@@ -970,7 +970,7 @@ export function ItemDetail({
                       return (
                         <div
                           key={`fields-${groupIndex}`}
-                          className="divide-y divide-rule border border-rule-strong bg-drawer/55"
+                          className="divide-y divide-rule overflow-hidden border border-rule-strong bg-drawer/55"
                         >
                           {group.blocks.map((block) =>
                             editingBlockId === block.id ? (
@@ -980,7 +980,7 @@ export function ItemDetail({
                                 onContextMenu={(e) => e.stopPropagation()}
                                 className="space-y-2.5 bg-folio p-3 sm:space-y-3 sm:p-4"
                               >
-                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[200px_1fr]">
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[200px_minmax(0,1fr)]">
                                   <input
                                     type="text"
                                     required
@@ -988,9 +988,9 @@ export function ItemDetail({
                                     value={editLabel}
                                     onChange={(e) => setEditLabel(e.target.value)}
                                     placeholder="Label"
-                                    className="h-9 rounded-[2px] border border-rule-strong bg-folio px-2.5 text-[13px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                                    className="h-9 w-full min-w-0 rounded-[2px] border border-rule-strong bg-folio px-2.5 text-[13px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                                   />
-                                  <div className="relative">
+                                  <div className="relative min-w-0">
                                     <input
                                       type={editSecret && !editRevealSecret ? 'password' : 'text'}
                                       required
@@ -1064,9 +1064,9 @@ export function ItemDetail({
                               >
                                 {!block.secret && isSafeHttpUrl(block.value) ? (
                                   <div className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5">
-                                    <div className="min-w-0 flex-1">
+                                    <div className="w-full min-w-0 sm:flex-1">
                                       {block.label && (
-                                        <div className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
+                                        <div className="wrap-anywhere font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
                                           {block.label}
                                         </div>
                                       )}
@@ -1074,11 +1074,11 @@ export function ItemDetail({
                                         href={block.value.trim()}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-0.5 inline-flex max-w-full items-center gap-1.5 break-all font-mono text-[12.5px] text-ink underline decoration-rule-strong underline-offset-4 hover:text-sienna hover:decoration-sienna sm:mt-1 sm:text-[13px]"
+                                        className="mt-0.5 inline-block max-w-full wrap-anywhere font-mono text-[12.5px] leading-snug text-ink underline decoration-rule-strong underline-offset-4 hover:text-sienna hover:decoration-sienna sm:mt-1 sm:text-[13px]"
                                       >
                                         <span>{block.value}</span>
                                         <ExternalLink
-                                          className="h-3 w-3 shrink-0"
+                                          className="ml-1.5 inline h-3 w-3 shrink-0 align-[-1px]"
                                           strokeWidth={1.6}
                                         />
                                       </a>
@@ -1233,7 +1233,7 @@ export function ItemDetail({
                             openBlockContextMenu(block, e.clientX, e.clientY);
                           }}
                           {...makeTouchHandlers((x, y) => openBlockContextMenu(block, x, y))}
-                          className={`border px-3.5 py-3 transition-colors sm:px-5 sm:py-4 ${
+                          className={`min-w-0 overflow-hidden border px-3.5 py-3 transition-colors sm:px-5 sm:py-4 ${
                             contextMenu?.targetId === `block:${block.id}`
                               ? 'border-sienna bg-drawer/50 ring-1 ring-inset ring-sienna/35'
                               : 'border-rule bg-folio hover:border-rule-strong'
@@ -1352,7 +1352,7 @@ export function ItemDetail({
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-rule-strong bg-folio text-ink sm:h-9 sm:w-9">
                               <MediaIcon className="h-4 w-4" strokeWidth={1.5} />
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 {block.label && (
                                   <span className="font-mono text-[9.5px] tracking-[0.12em] text-ink-muted uppercase sm:text-[10px] sm:tracking-[0.14em]">
@@ -1591,7 +1591,7 @@ export function ItemDetail({
 
                   {composerKind === 'field' ? (
                     <>
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[200px_1fr]">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[200px_minmax(0,1fr)]">
                         <input
                           type="text"
                           required
@@ -1599,9 +1599,9 @@ export function ItemDetail({
                           value={draftLabel}
                           onChange={(e) => setDraftLabel(e.target.value)}
                           placeholder="Label"
-                          className="h-9.5 rounded-[2px] border border-rule bg-folio px-3 text-[13px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                          className="h-9.5 w-full min-w-0 rounded-[2px] border border-rule bg-folio px-3 text-[13px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                         />
-                        <div className="relative">
+                        <div className="relative min-w-0">
                           <input
                             type={composerSecret && !composerRevealSecret ? 'password' : 'text'}
                             required
